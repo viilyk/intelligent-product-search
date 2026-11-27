@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Development caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Datasets
+data/*
+!data/README.md
+
+# Generated artifacts
+artifacts/
+checkpoints/
+models/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Operating systems
+.DS_Store
+Thumbs.db

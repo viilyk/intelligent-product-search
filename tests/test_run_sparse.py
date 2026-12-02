@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 
 from intelligent_product_search.benchmarking import environment
+from intelligent_product_search.preprocessing.representation import REPRESENTATION_FIELDS
 
 ROOT = Path(__file__).resolve().parents[1]
 S1_CONFIG = ROOT / "configs/sparse/s1_bm25_baseline.json"
@@ -23,7 +24,7 @@ def runner():
     "change,message",
     [
         ({"method": "dense"}, "Unsupported retrieval method"),
-        ({"representation": {"id": "F2"}}, "Unsupported product representation"),
+        ({"representation": {"id": "F7", "fields": ["product_name"]}}, "Unsupported product"),
         ({"preprocessing": {"id": "P1"}}, "Unsupported preprocessing"),
         ({"evaluation": {"split": "test"}}, "Only validation"),
         ({"config_id": "../outside"}, "Invalid configuration ID"),
@@ -37,8 +38,77 @@ def test_load_config_rejects_unsupported_modes(runner, tmp_path, change, message
         runner["load_config"](path)
 
 
-def test_s1_cli_writes_consistent_artifacts_for_full_catalog(runner, monkeypatch, tmp_path):
-    products = pd.DataFrame({"product_id": [20, 10, 30], "product_name": ["oak", "oak", "pine"]})
+@pytest.mark.parametrize(
+    "suffix, rep_id, feature_keys",
+    [
+        ("f2", "F2", None), ("f3_kv", "F3", True), ("f3_v", "F3", False),
+        ("f4", "F4", None), ("f5_kv", "F5", True), ("f5_v", "F5", False),
+        ("f6_kv", "F6", True), ("f6_v", "F6", False),
+    ],
+)
+def test_s2_configs_preserve_s1_parameters(runner, suffix, rep_id, feature_keys):
+    baseline = runner["load_config"](S1_CONFIG)
+    path = S1_CONFIG.with_name(f"s2_bm25_{suffix}.json")
+    representation = {"id": rep_id, "fields": list(REPRESENTATION_FIELDS[rep_id])}
+    if feature_keys is not None:
+        representation["include_feature_keys"] = feature_keys
+    assert runner["load_config"](path) == baseline | {
+        "config_id": path.stem, "experiment_id": "S2", "representation": representation,
+    }
+
+
+@pytest.mark.parametrize(
+    "representation, message",
+    [
+        ({"id": "F2", "fields": ["product_name"]}, "Invalid fields for representation F2"),
+        (
+            {"id": "F2", "fields": ["product_description", "product_name"]},
+            "Invalid fields for representation F2",
+        ),
+        *(
+            (
+                {"id": "F3", "fields": list(REPRESENTATION_FIELDS["F3"])} | options,
+                "include_feature_keys must be explicitly set",
+            )
+            for options in (
+                {}, {"include_feature_keys": None}, {"include_feature_keys": 1},
+                {"include_feature_keys": "false"},
+            )
+        ),
+        (
+            {"id": "F2", "fields": list(REPRESENTATION_FIELDS["F2"]), "include_feature_keys": False},
+            "Unexpected representation parameters",
+        ),
+    ],
+)
+def test_load_config_rejects_inconsistent_representation(runner, tmp_path, representation, message):
+    config = json.loads(S1_CONFIG.read_text(encoding="utf-8"))
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config | {"representation": representation}), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        runner["load_config"](path)
+
+
+@pytest.mark.parametrize(
+    "stem, final_document_length, matches_feature_key",
+    [
+        ("s1_bm25_baseline", 1, False),
+        ("s2_bm25_f6_kv", 8, True),
+        ("s2_bm25_f6_v", 7, False),
+    ],
+)
+def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
+    runner, monkeypatch, tmp_path, stem, final_document_length, matches_feature_key,
+):
+    config_path = S1_CONFIG.with_name(f"{stem}.json")
+    products = pd.DataFrame({
+        "product_id": [20, 10, 30], "product_name": ["oak", "oak", "pine"],
+        "product_description": [None, None, "secondhand"],
+        "product_features": [None, None, "unmatched: cedar"],
+        "product_class": [None, None, "outdoor|utility"],
+        "category hierarchy": [None, None, "garden / storage"],
+    })
+    total_terms = 2 + final_document_length
     queries = pd.DataFrame(
         [(2, 1, "validation", "unmatched"), (3, 3, "train", "pine"), (1, 1, "validation", "oak")],
         columns=["query_id", "query_group_id", "split", "query"],
@@ -65,7 +135,7 @@ def test_s1_cli_writes_consistent_artifacts_for_full_catalog(runner, monkeypatch
     monkeypatch.setitem(runner, "load_dataset", load_dataset)
     monkeypatch.setattr(environment, "_get_git_info", lambda _: {"commit": None, "dirty": None})
     monkeypatch.setattr(sys, "argv", [
-        "run_sparse.py", "--config", str(S1_CONFIG), "--data-dir", str(data_dir),
+        "run_sparse.py", "--config", str(config_path), "--data-dir", str(data_dir),
         "--splits-dir", str(splits_dir), "--output-dir", str(output),
     ])
     runner["main"]()
@@ -80,13 +150,16 @@ def test_s1_cli_writes_consistent_artifacts_for_full_catalog(runner, monkeypatch
         return json.loads((output / name).read_text(encoding="utf-8"))
 
     config = read_json("config.json")
-    assert config == json.loads(S1_CONFIG.read_text(encoding="utf-8"))
+    assert config == json.loads(config_path.read_text(encoding="utf-8"))
     dataset = read_json("dataset.json")
     paths = [*data_dir.glob("*.csv"), *splits_dir.iterdir()]
     assert dataset == {
         "n_products": 3, "n_queries": 3, "n_clean_judgments": 3,
         "evaluation_split": "validation", "n_evaluation_queries": 2, "n_evaluation_judgments": 2,
-        "index": {"n_docs": 3, "vocabulary_size": 2, "avg_doc_length": 1, "n_postings": 3},
+        "index": {
+            "n_docs": 3, "vocabulary_size": 1 + final_document_length,
+            "avg_doc_length": total_terms / 3, "n_postings": total_terms,
+        },
         "fingerprints": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
     }
     metadata = read_json("environment.json")
@@ -95,7 +168,10 @@ def test_s1_cli_writes_consistent_artifacts_for_full_catalog(runner, monkeypatch
 
     predictions = pd.read_csv(output / "predictions.csv")
     assert list(predictions) == ["query_id", "product_id", "rank", "score"]
-    assert predictions.iloc[:, :3].values.tolist() == [[1, 10, 1], [1, 20, 2]]
+    expected_ranks = [[1, 10, 1], [1, 20, 2]]
+    if matches_feature_key:
+        expected_ranks.append([2, 30, 1])
+    assert predictions.iloc[:, :3].values.tolist() == expected_ranks
     assert np.isfinite(predictions["score"]).all()
     assert predictions["score"].iloc[0] == predictions["score"].iloc[1] > 0
 
@@ -161,17 +237,20 @@ def test_s1_cli_writes_consistent_artifacts_for_full_catalog(runner, monkeypatch
     assert set(memory) == {
         "index_array_bytes", "index_estimated_bytes", "retriever_estimated_bytes",
     }
-    assert memory["index_array_bytes"] == 60
-    assert 60 <= memory["index_estimated_bytes"] <= memory["retriever_estimated_bytes"]
+    assert memory["index_array_bytes"] == 3 * 12 + total_terms * 8
+    assert memory["index_array_bytes"] <= memory["index_estimated_bytes"]
+    assert memory["index_estimated_bytes"] <= memory["retriever_estimated_bytes"]
 
 
-def test_s1_cli_rejects_existing_output_before_running(runner, monkeypatch, tmp_path):
+@pytest.mark.parametrize("stem", ["s1_bm25_baseline", "s2_bm25_f6_kv"])
+def test_sparse_cli_rejects_existing_output_before_running(runner, monkeypatch, tmp_path, stem):
     existing = tmp_path / "existing"
     existing.mkdir()
     marker = existing / "config.json"
     marker.write_bytes(b"existing run")
+    path = S1_CONFIG.with_name(f"{stem}.json")
     monkeypatch.setattr(sys, "argv", [
-        "run_sparse.py", "--config", str(S1_CONFIG), "--output-dir", str(existing),
+        "run_sparse.py", "--config", str(path), "--output-dir", str(existing),
     ])
     monkeypatch.setitem(runner, "run_experiment", lambda **_: pytest.fail("experiment started"))
 

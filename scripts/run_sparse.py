@@ -12,6 +12,10 @@ from intelligent_product_search.data import (
     fingerprint,
 )
 from intelligent_product_search.preprocessing.tokenizer import tokenize
+from intelligent_product_search.preprocessing.representation import (
+    REPRESENTATION_FIELDS,
+    build_product_text,
+)
 from intelligent_product_search.retrieval.inverted_index import InvertedIndex
 from intelligent_product_search.retrieval.bm25 import BM25
 
@@ -32,6 +36,35 @@ from intelligent_product_search.benchmarking.environment import collect_environm
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
+def validate_representation(representation: dict) -> None:
+    representation_id = representation["id"]
+
+    if representation_id not in REPRESENTATION_FIELDS:
+        raise ValueError("Unsupported product representation.")
+
+    expected_fields = REPRESENTATION_FIELDS[representation_id]
+
+    if representation["fields"] != list(expected_fields):
+        raise ValueError(
+            f"Invalid fields for representation {representation_id}."
+        )
+
+    expected_keys = {"id", "fields"}
+
+    if "product_features" in expected_fields:
+        expected_keys.add("include_feature_keys")
+
+        if not isinstance(
+            representation.get("include_feature_keys"), bool
+        ):
+            raise ValueError(
+                "include_feature_keys must be explicitly set "
+                "to true or false."
+            )
+
+    if set(representation) != expected_keys:
+        raise ValueError("Unexpected representation parameters.")
+
 def load_config(path: Path) -> dict:
     with path.open(encoding="utf-8") as file:
         config = json.load(file)
@@ -39,10 +72,7 @@ def load_config(path: Path) -> dict:
     if config["method"] != "bm25":
         raise ValueError("Unsupported retrieval method.")
 
-    if config["representation"] != {
-        "id": "F1",
-        "fields": ["product_name"],
-    }:
+    if validate_representation(config["representation"]):
         raise ValueError("Unsupported product representation.")
 
     if config["preprocessing"] != {"id": "P0"}:
@@ -273,11 +303,26 @@ def run_experiment(
 
     print("Building inverted index...")
 
+    representation = config["representation"]
+    fields = representation["fields"]
+    include_feature_keys = representation.get(
+        "include_feature_keys", True
+    )
+
     start = perf_counter()
+
+    texts = (
+        build_product_text(
+            product,
+            fields=fields,
+            include_feature_keys=include_feature_keys,
+        )
+        for product in products[fields].to_dict("records")
+    )
 
     index = InvertedIndex.build(
         product_ids=products["product_id"].tolist(),
-        texts=products["product_name"],
+        texts=texts,
         tokenizer=tokenize,
     )
 

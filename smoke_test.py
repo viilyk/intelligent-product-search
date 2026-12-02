@@ -1,118 +1,117 @@
-import math
-import pandas as pd
+# import math
+# import numpy as np
 
-from intelligent_product_search.evaluation.aggregation import (
-    aggregate_metrics,
-)
+# from intelligent_product_search.preprocessing.tokenizer import tokenize
+# from intelligent_product_search.retrieval.inverted_index import InvertedIndex
+# from intelligent_product_search.retrieval.bm25 import BM25
 
-import pandas as pd
 
-from intelligent_product_search.evaluation.evaluator import (
-    evaluate_retrieval,
-    evaluate_ranking,
-)
+# index = InvertedIndex.build(
+#     product_ids=[101, 205, 307, 412],
+#     texts=[
+#         "modern leather chair",
+#         "leather office chair",
+#         "wooden dining table",
+#         "chair chair cushion",
+#     ],
+#     tokenizer=tokenize,
+# )
 
-queries = pd.DataFrame({
-    "query_id": [1, 2, 3],
-    "query_group_id": [1, 2, 3],
-    "split": ["validation"] * 3,
-})
+# bm25 = BM25(index, tokenize)
 
-catalog_ids = {10, 20, 30, 40, 50, 99}
+# scores = bm25.score("leather chair")
 
-qrels = {
-    1: {10: 2, 20: 2, 30: 1, 40: 0},
-    2: {40: 1, 50: 0},
-    3: {10: 0, 20: 0},
-}
+# print(scores)
 
-predictions = {
-    1: [10, 99, 30, 40],
-    2: [50, 40],
-    3: [],
-}
+# import numpy as np
 
-retrieval_results = evaluate_retrieval(
-    predictions=predictions,
-    queries=queries,
-    qrels=qrels,
-    catalog_ids=catalog_ids,
-    config_id="bm25_smoke",
-    retrieval_depth=10,
-    retrieval_cutoffs=[2, 5, 10],
-    ranking_cutoffs=[1, 2],
-    pool_sizes=[2, 5, 10],
-)
+# from intelligent_product_search.retrieval.top_k import (
+#     select_top_k,
+# )
 
-print(retrieval_results.head(10))
-print(retrieval_results.dtypes)
+# product_ids = np.array([
+#     412, 307, 101, 205, 503, 610, 702
+# ])
 
-reranked = {
-    1: [10, 30],
-    2: [40, 50],
-    3: [],
-}
+# scores = np.array([
+#     0.7, 0.7, 0.9, 0.7, 0.4, 0.2, 0.0
+# ])
 
-ranking_results = evaluate_ranking(
-    predictions=reranked,
-    candidate_pools=predictions,
-    queries=queries,
-    qrels=qrels,
-    catalog_ids=catalog_ids,
-    config_id="reranker_smoke",
-    pool_size=10,
-    ranking_depth=2,
-    ranking_cutoffs=[1, 2],
-)
+# doc_ids = select_top_k(scores, product_ids, k=3)
 
-print(ranking_results.to_string(index=False))
+# np.testing.assert_array_equal(
+#     product_ids[doc_ids],
+#     [101, 205, 307],
+# )
 
-results = pd.DataFrame({
-    "config_id": ["bm25_smoke"] * 4,
-    "split": ["validation"] * 4,
-    "query_id": [1, 2, 3, 4],
-    "query_group_id": [1, 1, 3, 4],
-    "metric": ["strict_recall"] * 4,
-    "k": [50] * 4,
-    "pool_size": pd.array([None] * 4, dtype="Int64"),
-    "value": [0.8, 0.4, math.nan, 0.0],
-    "eligible": [True, True, False, True],
-})
+# # K exceeds number of positive scores
+# doc_ids = select_top_k(scores, product_ids, k=100)
 
-aggregated = aggregate_metrics(results)
+# np.testing.assert_array_equal(
+#     product_ids[doc_ids],
+#     [101, 205, 307, 412, 503, 610],
+# )
 
-print(aggregated.to_string(index=False))
+# # All scores are equal
+# doc_ids = select_top_k(
+#     np.ones(7),
+#     product_ids,
+#     k=3,
+# )
 
-assert len(aggregated) == 1
-assert math.isclose(aggregated["mean"].item(), 0.4)
-assert aggregated["n_eligible"].item() == 3
-assert aggregated["n_queries"].item() == 4
-assert aggregated["pool_size"].isna().all()
+# np.testing.assert_array_equal(
+#     product_ids[doc_ids],
+#     [101, 205, 307],
+# )
 
-print("Macro aggregation passed.")
+# # No matching documents
+# doc_ids = select_top_k(
+#     np.zeros(7),
+#     product_ids,
+#     k=3,
+# )
 
-undefined = results.assign(
-    value=math.nan,
-    eligible=False,
-)
+# assert len(doc_ids) == 0
 
-aggregated = aggregate_metrics(undefined)
+# # Single best document
+# doc_ids = select_top_k(scores, product_ids, k=1)
 
-assert len(aggregated) == 1
-assert math.isnan(aggregated["mean"].item())
-assert aggregated["n_eligible"].item() == 0
-assert aggregated["n_queries"].item() == 4
+# assert product_ids[doc_ids].tolist() == [101]
 
-print("Undefined aggregation passed.")
+# print("Top-K smoke tests passed.")
 
-retrieval_summary = aggregate_metrics(retrieval_results)
-ranking_summary = aggregate_metrics(ranking_results)
+# ids, scores = bm25.search(
+#     "leather chair",
+#     k=2,
+# )
 
-assert len(retrieval_summary) == 23
-assert len(ranking_summary) == 8
+# assert ids.tolist() == [101, 205]
 
-assert retrieval_summary["n_queries"].eq(3).all()
-assert ranking_summary["n_queries"].eq(3).all()
+# ids, scores = bm25.search(
+#     "leather chair",
+#     k=500,
+# )
 
-print(retrieval_summary.to_string(index=False))
-print(ranking_summary.to_string(index=False))
+# assert ids.tolist() == [101, 205, 412]
+
+# assert np.all(scores > 0)
+
+# ids, scores = bm25.search("unknown", k=50)
+
+# assert len(ids) == 0
+# assert len(scores) == 0
+
+# print("BM25 search smoke tests passed.")
+
+
+product_ids = [40, 10, 30, 20, 50]
+
+texts = [
+    "chair",
+    "chair chair",
+    "modern leather chair",
+    "modern wooden dining table",
+    "",
+]
+
+query = "modern chair"

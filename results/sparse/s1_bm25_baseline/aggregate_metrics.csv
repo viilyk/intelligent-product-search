@@ -11,6 +11,7 @@ s1_bm25_baseline,validation,broad_recall,50,,0.2363545178034501,96,96
 s1_bm25_baseline,validation,broad_recall,100,,0.36458916815854187,96,96
 s1_bm25_baseline,validation,broad_recall,200,,0.4951344217602856,96,96
 s1_bm25_baseline,validation,broad_recall,500,,0.662348896902344,96,96
+s1_bm25_baseline,validation,judged,5,,0.85,96,96
 s1_bm25_baseline,validation,judged,10,,0.8416666666666667,96,96
 s1_bm25_baseline,validation,judged,20,,0.8250000000000001,96,96
 s1_bm25_baseline,validation,judged,50,,0.7872916666666666,96,96

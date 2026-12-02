@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-03  
-**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. Retrieval reproducibility and analysis remain open before comparative sparse experiments.
+**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. Baseline error analysis remains open before comparative sparse experiments.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -33,7 +33,11 @@ python3.11 -m venv .venv
 
 To regenerate splits for verification, use a separate writable directory, for example `.venv/bin/python scripts/create_splits.py --output-dir /tmp/wands-split-verification`. The generator checks for existing artifact filenames and opens each output exclusively. The three-file write is non-atomic.
 
-## Verified S1 validation results
+## Canonical S1 validation baseline
+
+The canonical S1 baseline is stored in [results/sparse/s1_bm25_baseline/](../results/sparse/s1_bm25_baseline/). Its nine artifacts were copied byte for byte from the verified first run (`run_01`). The confirming run (`run_03`) recorded the same commit, `5448adc24cf4c4a0edf22f77943f4cf4949cbe94`, with `dirty=false` in both runs. Predictions (38,742 rows, including BM25 scores), per-query metrics (4,416 rows), aggregate metrics (46 rows), configuration, all five input fingerprints, index statistics and retrieval summary matched byte for byte.
+
+Recorded OS, hardware, software, thread environment and latency settings matched. Both runs reported 480 latency measurements and an index array payload of 2,635,480 bytes. Effective thread counts were not measured. Timing equality was outside the reproducibility criterion. A second run also matched the effectiveness outputs and reported `dirty=true`. Untracked result files were a plausible cause based on the subsequent Git status, and the exact working-tree state at launch remains unverified.
 
 The [saved configuration](../results/sparse/s1_bm25_baseline/config.json) matches the repository config. S1 runs full-catalog BM25 with F1 product names, P0, `k1=1.2`, `b=0.75` and maximum depth 500. The five recorded hashes match the local raw files, split assignments and split config. The catalog contains 42,994 products. Cleaning yields 231,859 judgments overall, including 40,426 for 96 validation queries in 95 groups. Recounting P0 tokens matches the saved vocabulary of 29,905, 264,944 postings and mean document length of 6.2702.
 
@@ -42,17 +46,16 @@ The [saved configuration](../results/sparse/s1_bm25_baseline/config.json) matche
 | Strict R-cap@50 | 0.507601 | 76 / 96 |
 | Strict Recall@50 | 0.432103 | 76 / 96 |
 | Broad Recall@50 | 0.236355 | 96 / 96 |
+| Judged@5 | 0.850000 | 96 / 96 |
 | Judged@50 | 0.787292 | 96 / 96 |
 | Full NDCG@10 | 0.585142 | 96 / 96 |
 | Oracle NDCG@10, pool 50 | 0.815808 | 96 / 96 |
 
-All 4,320 [per-query records](../results/sparse/s1_bm25_baseline/query_metrics.csv) were independently recomputed from the saved rankings and cleaned validation judgments, including eligibility and undefined values. All 45 [aggregate records](../results/sparse/s1_bm25_baseline/aggregate_metrics.csv) matched the recomputed macro averages and counts within floating-point tolerance.
+The earlier verification independently recomputed the historical initial S1 metrics from saved rankings and cleaned validation judgments. All 4,320 original per-query records and 45 aggregate records match the canonical run exactly by key. Judged@5 adds 96 per-query rows and one aggregate row. The run_03 check compared saved artifacts directly.
 
 The 38,742 [prediction rows](../results/sparse/s1_bm25_baseline/predictions.csv) have valid catalog IDs, contiguous ranks, unique products per query and positive finite scores in the expected order, including ID order for exact score ties. Restoring query 168's empty list from the frozen validation IDs reproduces the [retrieval summary](../results/sparse/s1_bm25_baseline/retrieval_summary.json). Five lists are shorter than 50 and 28 are shorter than 500. Strict Recall reaches 0.736319 at 500. The cause of missed Exact products remains open.
 
-The [benchmark](../results/sparse/s1_bm25_baseline/benchmark.json) recorded 0.551 s for index construction and 0.0266 s for model initialization. All 480 positive finite latency measurements cover the same 96 queries in each of five passes and reproduce the saved summary. Mean, p50 and p95 top-500 CPU latency were 0.257, 0.240 and 0.467 ms. Index array payload was 2,635,480 bytes. Estimated index and combined index/model structures were 13,405,351 and 15,428,479 bytes. RSS, transient allocation peaks and serialized size remain unmeasured.
-
-The [environment record](../results/sparse/s1_bm25_baseline/environment.json) reports macOS on Intel, Python 3.11.9, NumPy 1.26.4 and pandas 2.3.3, with a dirty checkout. It cannot identify the exact source changes used for S1. The invocation and absolute dataset input path were not recorded. A fresh retrieval run and exact score or rank reproducibility remain unverified. Held-out effectiveness was outside this review.
+The canonical [benchmark](../results/sparse/s1_bm25_baseline/benchmark.json) recorded 0.958 s for index construction and 0.0470 s for model initialization. Mean, p50 and p95 top-500 CPU latency were 0.291, 0.257 and 0.642 ms. Estimated index and combined index/model structures were 13,405,351 and 15,428,479 bytes. RSS, transient allocation peaks and serialized size remain unmeasured. The runs establish effectiveness reproducibility in the recorded environment. Held-out effectiveness remains outside the verification.
 
 ## Protocol discrepancies and technical debt
 
@@ -60,7 +63,7 @@ The [environment record](../results/sparse/s1_bm25_baseline/environment.json) re
 |---|---|
 | P0 preserves only internal punctuation | Sparse protocol §5.1 calls for preserving numerical expressions and product identifiers. P0 strips punctuation at either boundary and can change their meaning. Keep S1 as the reference and resolve the treatment of those tokens in S3. |
 | Preliminary benchmark gaps | General protocol §§10.2, 10.7 and 10.9 call for recorded execution settings, sparse offline costs and storage measurements. S1 records one combined tokenization/index build time and estimates in-memory sizes. Separate preprocessing timing, serialized size and explicit precision/batch metadata are absent. Effective thread settings are unknown. Full RSS and deployment measurements remain planned. |
-| Judged cutoff reporting | General protocol §5.4 calls for Judged for retrieved and final ranked lists. The saved S1 baseline predates the cutoff-union change and has no Judged@5. Current retrieval evaluation emits one Judged record per cutoff in the retrieval/ranking union. The regression and synthetic runner tests cover the updated behavior. Saved baseline artifacts were preserved. |
+| Judged cutoff reporting | General protocol §5.4 calls for Judged for retrieved and final ranked lists. The historical initial run predates the cutoff-union change. The canonical run reports one Judged record per cutoff in the retrieval/ranking union, including Judged@5 for all 96 validation queries. |
 | Sparse sequence across protocols | General §7.2 lists field-aware variants before its hyperparameter experiment. Sparse §9 explicitly sequences standard BM25 tuning (S4) before weighted field BM25 and BM25F (S5–S6). The handoff follows the specific sparse sequence. |
 | Config and output safeguards | The CLI validates S1 mode and rejects existing output directories. Missing keys can raise `KeyError`, and the callable runner bypasses the CLI config gate. The output directory is created exclusively after computation, but a write failure can leave a partial run. Prediction CSV relies on frozen query metadata to recover empty lists. |
 | API assumptions | The caller enforces matching tokenizers and keeps index arrays and model parameters stable. Top-K assumes finite scores and unique product IDs. Evaluators require qrel entries even for queries with zero judgments, while the qrel builder omits such queries. S1 has no validation queries with zero judgments. |
@@ -68,7 +71,7 @@ The [environment record](../results/sparse/s1_bm25_baseline/environment.json) re
 
 ## Remaining work and dependencies
 
-1. **Finish S1 verification and diagnostics.** Reproduce the baseline in a separate directory with recorded source and environment, then compare predictions, metrics and hashes. Analyze missed Exact products and short lists using one reusable sparse analysis notebook.
+1. **Analyze S1 errors.** Use the canonical run to analyze missed Exact products and short lists using one reusable sparse analysis notebook.
 2. **Implement S2 representation and comparative analysis.** Define feature serialization and missing optional field handling before F2–F6 comparisons at fixed BM25 parameters. Implement group-aware bootstrap and paired comparisons before drawing conclusions across configurations. Keep query macro averaging and use the fixed validation split.
 3. **Complete S3–S7.** Establish preprocessing rules in S3, tune promising standard BM25 representations in S4 with index reuse, then implement weighted field BM25 and BM25F in S5–S6. Set the field weight search space using S2 evidence. S7 compares retained alternatives on effectiveness, efficiency, judgment coverage and oracle potential. Optional lexical variants and advanced pruning remain deferred.
 4. **Develop dense, hybrid and reranking stages.** Use exact pretrained dense retrieval as the initial reference before supervised adaptation. Define supervision and negative sampling before training, including treatment of unjudged pairs. A selected supervised model is needed for training-data scaling, and ESCI transfer requires a dedicated mapping and budget. Hybrid fusion requires sparse and dense candidates. Global shortlisting and fixed pools precede controlled reranker comparisons, with a no-reranking reference for each shortlisted retriever.

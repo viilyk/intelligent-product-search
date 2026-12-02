@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
-**Snapshot:** 2026-12-02  
-**Current stage:** S1 validation artifacts and WANDS data preparation/split consistency verified. Retrieval reproducibility and analysis remain open before comparative sparse experiments.
+**Snapshot:** 2026-12-03  
+**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. Retrieval reproducibility and analysis remain open before comparative sparse experiments.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -11,13 +11,13 @@ The [architecture](architecture.md) describes the current implementation. The [g
 |---|---|
 | Data audit and EDA | Both notebooks exist, including audit and Final Query Groups sections. Saved notebook outputs were outside this review. |
 | Frozen data splits and loader | Independently matched all 231,859 cleaned judgment triples, all 480 group and split assignments, and protocol eligibility counts. Two external-directory runs reproduced all three split artifacts byte for byte. The generator now supports explicit output paths and protects existing artifacts. Saved notebook outputs were outside the review. |
-| Relevance, metrics, validation, evaluation and aggregation | Implemented and tested, including evaluation of supplied rerankings on fixed pools. A reranker and end-to-end runner remain planned. |
+| Relevance, metrics, validation, evaluation and aggregation | Tested on fixed reranking pools and retrieval with overlapping cutoffs. The Judged regression covers the cutoff union, empty results and empty qrels. A reranker and end-to-end runner remain planned. |
 | P0, inverted index, BM25 and top-K | Implemented and tested, including manual/reference scoring, randomized cases, deterministic ties and the largest finite `k1` regression. |
-| S1 config and sparse runner | Implemented. All nine validation-run outputs inspected. Dedicated runner and CLI tests are missing. |
-| Lightweight benchmarking | Implemented and exercised by the saved S1 run. A standalone environment smoke script exists outside the pytest suite. Dedicated latency, memory and environment tests are missing. |
+| S1 config and sparse runner | Synthetic CLI tests cover supported configuration, full-catalog indexing, short and empty results, all nine artifact schemas and cross-checks, and no-overwrite behavior. |
+| Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Statistics and other retrieval families | Group-aware statistics, S2–S7, dense and hybrid retrieval, trained rerankers and pipeline selection remain planned. Index persistence and advanced sparse pruning are deferred. |
 
-The full pytest suite passed **312 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 124 evaluation, 9 tokenizer and 113 retrieval cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
+The full pytest suite passed **338 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 125 evaluation, 9 tokenizer, 113 retrieval, 7 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
 ## Development installation
 
@@ -60,7 +60,7 @@ The [environment record](../results/sparse/s1_bm25_baseline/environment.json) re
 |---|---|
 | P0 preserves only internal punctuation | Sparse protocol §5.1 calls for preserving numerical expressions and product identifiers. P0 strips punctuation at either boundary and can change their meaning. Keep S1 as the reference and resolve the treatment of those tokens in S3. |
 | Preliminary benchmark gaps | General protocol §§10.2, 10.7 and 10.9 call for recorded execution settings, sparse offline costs and storage measurements. S1 records one combined tokenization/index build time and estimates in-memory sizes. Separate preprocessing timing, serialized size and explicit precision/batch metadata are absent. Effective thread settings are unknown. Full RSS and deployment measurements remain planned. |
-| Judged cutoff reporting | General protocol §5.4 calls for Judged for retrieved and final ranked lists. S1 emits Judged at retrieval cutoffs, including 10 and 20. It has no Judged@5 for the no-reranking ranking. The supplied-reranking evaluator emits Judged at its ranking cutoffs. |
+| Judged cutoff reporting | General protocol §5.4 calls for Judged for retrieved and final ranked lists. The saved S1 baseline predates the cutoff-union change and has no Judged@5. Current retrieval evaluation emits one Judged record per cutoff in the retrieval/ranking union. The regression and synthetic runner tests cover the updated behavior. Saved baseline artifacts were preserved. |
 | Sparse sequence across protocols | General §7.2 lists field-aware variants before its hyperparameter experiment. Sparse §9 explicitly sequences standard BM25 tuning (S4) before weighted field BM25 and BM25F (S5–S6). The handoff follows the specific sparse sequence. |
 | Config and output safeguards | The CLI validates S1 mode and rejects existing output directories. Missing keys can raise `KeyError`, and the callable runner bypasses the CLI config gate. The output directory is created exclusively after computation, but a write failure can leave a partial run. Prediction CSV relies on frozen query metadata to recover empty lists. |
 | API assumptions | The caller enforces matching tokenizers and keeps index arrays and model parameters stable. Top-K assumes finite scores and unique product IDs. Evaluators require qrel entries even for queries with zero judgments, while the qrel builder omits such queries. S1 has no validation queries with zero judgments. |
@@ -68,7 +68,7 @@ The [environment record](../results/sparse/s1_bm25_baseline/environment.json) re
 
 ## Remaining work and dependencies
 
-1. **Finish S1 verification and diagnostics.** Reproduce the baseline in a separate directory with recorded source and environment, then compare predictions, metrics and hashes. Add runner tests for config rejection, empty results, output formats and no-overwrite behavior, plus benchmark tests for timing shape and query mapping, memory accounting and environment fallbacks. Analyze missed Exact products and short lists using one reusable sparse analysis notebook.
+1. **Finish S1 verification and diagnostics.** Reproduce the baseline in a separate directory with recorded source and environment, then compare predictions, metrics and hashes. Analyze missed Exact products and short lists using one reusable sparse analysis notebook.
 2. **Implement S2 representation and comparative analysis.** Define feature serialization and missing optional field handling before F2–F6 comparisons at fixed BM25 parameters. Implement group-aware bootstrap and paired comparisons before drawing conclusions across configurations. Keep query macro averaging and use the fixed validation split.
 3. **Complete S3–S7.** Establish preprocessing rules in S3, tune promising standard BM25 representations in S4 with index reuse, then implement weighted field BM25 and BM25F in S5–S6. Set the field weight search space using S2 evidence. S7 compares retained alternatives on effectiveness, efficiency, judgment coverage and oracle potential. Optional lexical variants and advanced pruning remain deferred.
 4. **Develop dense, hybrid and reranking stages.** Use exact pretrained dense retrieval as the initial reference before supervised adaptation. Define supervision and negative sampling before training, including treatment of unjudged pairs. A selected supervised model is needed for training-data scaling, and ESCI transfer requires a dedicated mapping and budget. Hybrid fusion requires sparse and dense candidates. Global shortlisting and fixed pools precede controlled reranker comparisons, with a no-reranking reference for each shortlisted retriever.

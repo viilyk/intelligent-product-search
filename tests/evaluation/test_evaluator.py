@@ -5,7 +5,6 @@ import pytest
 
 from intelligent_product_search.evaluation.evaluator import evaluate_ranking, evaluate_retrieval
 
-
 METADATA = [(1, 1, "validation"), (2, 1, "validation"), (3, 3, "test")]
 RESULT_COLUMNS = [
     "config_id", "query_id", "query_group_id", "split", "metric", "k", "pool_size",
@@ -199,3 +198,31 @@ def test_retrieval_rejects_invalid_input(retrieval, changes, message):
 def test_ranking_rejects_invalid_input(ranking, changes, message):
     with pytest.raises(ValueError, match=message):
         evaluate_ranking(**(ranking | changes))
+
+
+def test_retrieval_judged_uses_both_cutoff_sets_once(retrieval):
+    retrieval["retrieval_cutoffs"] = [2, 4]
+    retrieval["ranking_cutoffs"] = [2, 3]
+    retrieval["pool_sizes"] = [3, 5]
+    retrieval["qrels"][3] = {}
+
+    results = evaluate_retrieval(**retrieval)
+    judged = results.loc[results["metric"].eq("judged"), ["query_id", "k", "value"]]
+    # Query 2 has no results. Query 3 has a result but no judgments.
+    expected = [
+        (1, 2, 1 / 2), (1, 3, 2 / 3), (1, 4, 2 / 4),
+        (2, 2, 0), (2, 3, 0), (2, 4, 0),
+        (3, 2, 0), (3, 3, 0), (3, 4, 0),
+    ]
+    assert sorted(judged.itertuples(index=False, name=None)) == expected
+    assert results.loc[results["metric"].eq("judged"), "eligible"].all()
+    assert not results.duplicated(["query_id", "metric", "k", "pool_size"]).any()
+
+    recall = results["metric"].isin(
+        ["strict_recall", "broad_recall", "strict_r_cap", "broad_r_cap"]
+    )
+    assert set(results.loc[recall, "k"]) == {2, 4}
+    assert set(results.loc[results["metric"].str.startswith("ndcg_"), "k"]) == {2, 3}
+    without_qrels = results.loc[results["query_id"].eq(3) & results["metric"].ne("judged")]
+    assert not without_qrels["eligible"].any()
+    assert without_qrels["value"].isna().all()

@@ -93,16 +93,27 @@ def _evaluate_retrieval_query(
                 capped_recall_at_k(ranked_ids, broad_ids, k),
                 broad_eligible,
             ),
-            "judged": (
-                judged_at_k(ranked_ids, query_qrels, k),
-                True,
-            ),
         }
 
         for metric, (value, eligible) in values.items():
             records.append(
                 _metric_record(query_id, metric, k, value, eligible)
             )
+
+    judged_cutoffs = sorted(
+        set(retrieval_cutoffs) | set(ranking_cutoffs)
+    )
+
+    for k in judged_cutoffs:
+        records.append(
+            _metric_record(
+                query_id=query_id,
+                metric="judged",
+                k=k,
+                value=judged_at_k(ranked_ids, query_qrels, k),
+                eligible=True,
+            )
+        )
 
     ranked_grades = get_evaluation_grades(
         ranked_ids, query_qrels

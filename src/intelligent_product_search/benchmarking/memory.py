@@ -9,7 +9,8 @@ def array_memory_bytes(
 ) -> int:
     """Return the total payload size of distinct arrays."""
 
-    seen = set()
+    # Keep counted arrays alive so a later array cannot reuse their IDs.
+    seen: dict[int, np.ndarray] = {}
     total = 0
 
     for array in arrays:
@@ -18,7 +19,7 @@ def array_memory_bytes(
         if object_id in seen:
             continue
 
-        seen.add(object_id)
+        seen[object_id] = array
         total += array.nbytes
 
     return total

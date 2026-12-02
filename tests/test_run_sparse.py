@@ -1,0 +1,182 @@
+import hashlib
+import json
+import sys
+from pathlib import Path
+from runpy import run_path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from intelligent_product_search.benchmarking import environment
+
+ROOT = Path(__file__).resolve().parents[1]
+S1_CONFIG = ROOT / "configs/sparse/s1_bm25_baseline.json"
+
+
+@pytest.fixture
+def runner():
+    return run_path(str(ROOT / "scripts/run_sparse.py"))["main"].__globals__
+
+
+@pytest.mark.parametrize(
+    "change,message",
+    [
+        ({"method": "dense"}, "Unsupported retrieval method"),
+        ({"representation": {"id": "F2"}}, "Unsupported product representation"),
+        ({"preprocessing": {"id": "P1"}}, "Unsupported preprocessing"),
+        ({"evaluation": {"split": "test"}}, "Only validation"),
+        ({"config_id": "../outside"}, "Invalid configuration ID"),
+    ],
+)
+def test_load_config_rejects_unsupported_modes(runner, tmp_path, change, message):
+    config = json.loads(S1_CONFIG.read_text(encoding="utf-8"))
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config | change), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        runner["load_config"](path)
+
+
+def test_s1_cli_writes_consistent_artifacts_for_full_catalog(runner, monkeypatch, tmp_path):
+    products = pd.DataFrame({"product_id": [20, 10, 30], "product_name": ["oak", "oak", "pine"]})
+    queries = pd.DataFrame(
+        [(2, 1, "validation", "unmatched"), (3, 3, "train", "pine"), (1, 1, "validation", "oak")],
+        columns=["query_id", "query_group_id", "split", "query"],
+    )
+    labels = pd.DataFrame(
+        [(1, 20, "Exact"), (2, 30, "Partial"), (3, 30, "Exact")],
+        columns=["query_id", "product_id", "label"],
+    )
+    data_dir = tmp_path / "raw"
+    splits_dir = tmp_path / "splits"
+    output = tmp_path / "out"
+    data_dir.mkdir()
+    splits_dir.mkdir()
+    for name, frame in (("product", products), ("query", queries), ("label", labels)):
+        frame.to_csv(data_dir / f"{name}.csv", index=False, sep="\t")
+    queries.drop(columns="query").to_csv(splits_dir / "query_splits.csv", index=False)
+    (splits_dir / "split_config.json").write_text("{}", encoding="utf-8")
+
+    def load_dataset(*, data_dir, splits_dir):
+        assert data_dir == tmp_path / "raw"
+        assert splits_dir == tmp_path / "splits"
+        return products, queries, labels
+
+    monkeypatch.setitem(runner, "load_dataset", load_dataset)
+    monkeypatch.setattr(environment, "_get_git_info", lambda _: {"commit": None, "dirty": None})
+    monkeypatch.setattr(sys, "argv", [
+        "run_sparse.py", "--config", str(S1_CONFIG), "--data-dir", str(data_dir),
+        "--splits-dir", str(splits_dir), "--output-dir", str(output),
+    ])
+    runner["main"]()
+
+    assert {path.name for path in output.iterdir()} == {
+        "config.json", "dataset.json", "environment.json", "predictions.csv",
+        "query_metrics.csv", "aggregate_metrics.csv", "retrieval_summary.json",
+        "benchmark.json", "latency.csv",
+    }
+
+    def read_json(name):
+        return json.loads((output / name).read_text(encoding="utf-8"))
+
+    config = read_json("config.json")
+    assert config == json.loads(S1_CONFIG.read_text(encoding="utf-8"))
+    dataset = read_json("dataset.json")
+    paths = [*data_dir.glob("*.csv"), *splits_dir.iterdir()]
+    assert dataset == {
+        "n_products": 3, "n_queries": 3, "n_clean_judgments": 3,
+        "evaluation_split": "validation", "n_evaluation_queries": 2, "n_evaluation_judgments": 2,
+        "index": {"n_docs": 3, "vocabulary_size": 2, "avg_doc_length": 1, "n_postings": 3},
+        "fingerprints": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
+    }
+    metadata = read_json("environment.json")
+    assert set(metadata) == {"timestamp_utc", "system", "hardware", "software", "threading", "git"}
+    assert metadata["git"] == {"commit": None, "dirty": None}
+
+    predictions = pd.read_csv(output / "predictions.csv")
+    assert list(predictions) == ["query_id", "product_id", "rank", "score"]
+    assert predictions.iloc[:, :3].values.tolist() == [[1, 10, 1], [1, 20, 2]]
+    assert np.isfinite(predictions["score"]).all()
+    assert predictions["score"].iloc[0] == predictions["score"].iloc[1] > 0
+
+    metrics = pd.read_csv(output / "query_metrics.csv")
+    assert list(metrics) == [
+        "config_id", "query_id", "query_group_id", "split", "metric", "k",
+        "pool_size", "value", "eligible",
+    ]
+    assert set(metrics["config_id"]) == {config["config_id"]}
+    assert set(metrics["split"]) == {"validation"}
+    assert metrics.groupby("query_id").size().to_dict() == {1: 46, 2: 46}
+    assert set(metrics["query_group_id"]) == {1}
+    keys = ["config_id", "split", "metric", "k", "pool_size"]
+    assert not metrics.duplicated([*keys, "query_id"]).any()
+    assert metrics["eligible"].equals(metrics["value"].notna())
+
+    judged = metrics.loc[metrics["metric"].eq("judged")]
+    evaluation = config["evaluation"]
+    cutoffs = set(evaluation["retrieval_cutoffs"]) | set(evaluation["ranking_cutoffs"])
+    assert len(judged) == 2 * len(cutoffs)
+    matched = predictions.merge(labels, on=["query_id", "product_id"])
+    judged_counts = matched["query_id"].value_counts()
+    for record in judged.itertuples():
+        assert record.eligible
+        assert record.value == pytest.approx(judged_counts.get(record.query_id, 0) / record.k)
+    strict = metrics.loc[metrics["metric"].eq("strict_recall") & metrics["k"].eq(50)]
+    assert strict.loc[strict["eligible"], "value"].tolist() == [1]
+
+    aggregate = pd.read_csv(output / "aggregate_metrics.csv")
+    assert list(aggregate) == [*keys, "mean", "n_eligible", "n_queries"]
+    expected = metrics.groupby(keys, dropna=False).agg(
+        mean=("value", "mean"), n_eligible=("eligible", "sum"), n_queries=("query_id", "size"),
+    ).reset_index()
+    pd.testing.assert_frame_equal(aggregate, expected, check_exact=False)
+
+    counts = predictions.groupby("query_id").size().reindex([1, 2], fill_value=0)
+    assert read_json("retrieval_summary.json") == {
+        "n_queries": len(counts), "n_empty_results": int(counts.eq(0).sum()),
+        "min_candidates": counts.min(), "max_candidates": counts.max(),
+        "mean_candidates": counts.mean(), "median_candidates": counts.median(),
+        "n_queries_below_k": {
+            str(k): int(counts.lt(k).sum()) for k in config["evaluation"]["retrieval_cutoffs"]
+        },
+    }
+
+    latency = pd.read_csv(output / "latency.csv")
+    assert list(latency) == ["pass", "query_id", "latency_ms"]
+    assert latency[["pass", "query_id"]].values.tolist() == [
+        [p, q] for p in range(1, 6) for q in (1, 2)
+    ]
+    values = latency["latency_ms"]
+    assert np.isfinite(values).all() and values.ge(0).all()
+    benchmark = read_json("benchmark.json")
+    assert set(benchmark) == {"index_build_seconds", "model_init_seconds", "latency", "memory"}
+    for key in ("index_build_seconds", "model_init_seconds"):
+        assert np.isfinite(benchmark[key]) and benchmark[key] >= 0
+    assert benchmark["latency"] == pytest.approx({
+        "retrieval_depth": 500, "n_warmup": 10, "n_passes": 5, "seed": 42,
+        "n_measurements": len(values), "mean_ms": values.mean(), "p50_ms": values.median(),
+        "p95_ms": values.quantile(0.95), "min_ms": values.min(), "max_ms": values.max(),
+    })
+    memory = benchmark["memory"]
+    assert set(memory) == {
+        "index_array_bytes", "index_estimated_bytes", "retriever_estimated_bytes",
+    }
+    assert memory["index_array_bytes"] == 60
+    assert 60 <= memory["index_estimated_bytes"] <= memory["retriever_estimated_bytes"]
+
+
+def test_s1_cli_rejects_existing_output_before_running(runner, monkeypatch, tmp_path):
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    marker = existing / "config.json"
+    marker.write_bytes(b"existing run")
+    monkeypatch.setattr(sys, "argv", [
+        "run_sparse.py", "--config", str(S1_CONFIG), "--output-dir", str(existing),
+    ])
+    monkeypatch.setitem(runner, "run_experiment", lambda **_: pytest.fail("experiment started"))
+
+    with pytest.raises(FileExistsError, match="Output directory already exists"):
+        runner["main"]()
+
+    assert list(existing.iterdir()) == [marker]
+    assert marker.read_bytes() == b"existing run"

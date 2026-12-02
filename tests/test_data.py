@@ -1,6 +1,9 @@
+import csv
 import hashlib
 import json
+from collections import defaultdict
 from pathlib import Path
+from runpy import run_path
 from shutil import copyfile
 
 import pandas as pd
@@ -18,13 +21,13 @@ from intelligent_product_search.data import (
     validate_split_sizes,
 )
 
-
 ROOT = Path(__file__).resolve().parents[1]
 WANDS_FILES = {
     "product.csv": "product_id\tproduct_name\n10\tDining chair, oak\n",
     "query.csv": "query_id\tquery\n1\toak chair\n",
     "label.csv": "id\tquery_id\tproduct_id\tlabel\n20\t1\t10\tExact\n",
 }
+SPLIT_ARTIFACTS = ("query_splits.csv", "split_summary.csv", "split_config.json")
 JUDGMENT_COLUMNS = ["id", "query_id", "product_id", "label"]
 
 
@@ -322,7 +325,12 @@ def test_validate_fingerprints_detects_modified_fixed_assignments(fingerprint_di
 class TestWandsIntegration:
     @pytest.fixture(scope="class")
     @classmethod
-    def dataset(cls):
+    def dataset(cls, wands_paths):
+        return load_dataset(*wands_paths)
+
+    @pytest.fixture(scope="class")
+    @classmethod
+    def wands_paths(cls):
         data_dir = ROOT / "data/raw/wands"
         splits_dir = ROOT / "data/splits"
         required = [
@@ -334,36 +342,51 @@ class TestWandsIntegration:
         if missing:
             pytest.skip(f"Missing WANDS integration inputs: {', '.join(missing)}")
 
-        return load_dataset(data_dir, splits_dir)
+        return data_dir, splits_dir
 
     def test_dataset_sizes_and_complete_catalog(self, dataset):
         products, queries, labels = dataset
         data_dir = ROOT / "data/raw/wands"
         raw_products = pd.read_csv(data_dir / "product.csv", sep="\t")
         raw_queries = pd.read_csv(data_dir / "query.csv", sep="\t", usecols=["query_id"])
-        raw_labels = pd.read_csv(data_dir / "label.csv", sep="\t", usecols=["id"])
+        labels_by_pair = defaultdict(set)
+        with (data_dir / "label.csv").open(encoding="utf-8", newline="") as file:
+            raw_rows = list(csv.DictReader(file, delimiter="\t"))
+        for row in raw_rows:
+            pair = (int(row["query_id"]), int(row["product_id"]))
+            labels_by_pair[pair].add(row["label"])
+        expected = {
+            (*pair, next(iter(grades)))
+            for pair, grades in labels_by_pair.items()
+            if len(grades) == 1
+        }
 
-        assert (len(raw_products), len(raw_queries), len(raw_labels)) == (42_994, 480, 233_448)
+        assert (len(raw_products), len(raw_queries), len(raw_rows)) == (42_994, 480, 233_448)
         pd.testing.assert_frame_equal(products, raw_products)
         assert len(queries) == 480
         assert len(labels) == 231_859
         assert not labels.duplicated(["query_id", "product_id"]).any()
+        assert set(labels[JUDGMENT_COLUMNS[1:]].itertuples(index=False, name=None)) == expected
 
     @pytest.mark.parametrize(
-        "split,expected_counts",
+        "split,expected_counts,expected_eligible",
         [
-            ("train", (289, 286, 149_524)),
-            ("validation", (96, 95, 40_426)),
-            ("test", (95, 95, 41_909)),
+            ("train", (289, 286, 149_524), (228, 288)),
+            ("validation", (96, 95, 40_426), (76, 96)),
+            ("test", (95, 95, 41_909), (75, 95)),
         ],
     )
-    def test_split_counts_match_protocol(self, dataset, split, expected_counts):
+    def test_split_counts_match_protocol(self, dataset, split, expected_counts, expected_eligible):
         _, queries, labels = dataset
         assigned = queries.loc[queries["split"].eq(split)]
-        judgment_count = labels["query_id"].isin(assigned["query_id"]).sum()
+        judgments = labels.loc[labels["query_id"].isin(assigned["query_id"])]
 
-        actual_counts = (len(assigned), assigned["query_group_id"].nunique(), judgment_count)
+        actual_counts = (len(assigned), assigned["query_group_id"].nunique(), len(judgments))
         assert actual_counts == expected_counts
+        # Strict eligibility requires Exact. Broad and full/oracle NDCG require any positive.
+        strict = judgments.loc[judgments["label"].eq("Exact"), "query_id"].nunique()
+        broad = judgments.loc[judgments["label"].isin(["Exact", "Partial"]), "query_id"].nunique()
+        assert (strict, broad) == expected_eligible
 
     def test_retains_query_366_without_positive_judgments(self, dataset):
         _, queries, labels = dataset
@@ -371,3 +394,39 @@ class TestWandsIntegration:
         assert queries.loc[queries["query_id"].eq(366), "split"].tolist() == ["train"]
         query_labels = labels.loc[labels["query_id"].eq(366), "label"]
         assert set(query_labels) == {"Irrelevant"}
+
+    def test_regenerates_canonical_splits_in_external_directories(
+        self, wands_paths, tmp_path, capsys
+    ):
+        _, canonical_dir = wands_paths
+        summary_path = canonical_dir / "split_summary.csv"
+        if not summary_path.is_file():
+            pytest.skip("The fixed split_summary.csv artifact is unavailable")
+
+        assert not tmp_path.resolve().is_relative_to(ROOT)
+        generator = run_path(str(ROOT / "scripts/create_splits.py"))
+        canonical = {name: (canonical_dir / name).read_bytes() for name in SPLIT_ARTIFACTS}
+        first = tmp_path / "first"
+        first.mkdir()
+        for output_dir in (first, tmp_path / "second"):
+            generator["main"](["--output-dir", str(output_dir)])
+            assert f"Artifacts written to {output_dir.resolve()}" in capsys.readouterr().out
+            assert {name: (output_dir / name).read_bytes() for name in SPLIT_ARTIFACTS} == canonical
+
+        queries, judgments, _ = generator["load_prepared_data"]()
+        inputs = generator["build_query_inputs"](queries, judgments)
+        folds = generator["assign_folds"](inputs)
+        assert set(folds) == set(range(5))
+        assert inputs.assign(fold=folds).groupby("query_group_id")["fold"].nunique().eq(1).all()
+
+        # A partial directory containing only the last artifact must also be protected.
+        partial = tmp_path / "partial"
+        partial.mkdir()
+        existing = partial / "split_config.json"
+        existing.write_bytes(b"existing artifact\n")
+        for output_dir, artifact in ((first, "query_splits.csv"), (partial, existing.name)):
+            before = {path.name: path.read_bytes() for path in output_dir.iterdir()}
+            message = rf"Split artifact already exists: .*{artifact}"
+            with pytest.raises(FileExistsError, match=message):
+                generator["main"](["--output-dir", str(output_dir)])
+            assert {path.name: path.read_bytes() for path in output_dir.iterdir()} == before

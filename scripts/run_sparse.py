@@ -338,7 +338,7 @@ def run_experiment(
         model_init_seconds=model_init_seconds,
     )
 
-        dataset_info = {
+    dataset_info = {
         "n_products": len(products),
         "n_queries": len(queries),
         "n_clean_judgments": len(labels),
@@ -376,7 +376,7 @@ def run_experiment(
         },
     }
 
-        print("Saving experiment results...")
+    print("Saving experiment results...")
 
     output_dir.mkdir(parents=True, exist_ok=False)
 
@@ -431,7 +431,7 @@ def main() -> None:
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=PROJECT_ROOT / "data" / "raw",
+        default=PROJECT_ROOT / "data" / "raw" / "wands",
     )
 
     parser.add_argument(

@@ -1,0 +1,65 @@
+# System Architecture
+
+**Snapshot:** 2026-12-02
+
+The project evaluates product search on WANDS using unseen queries and a fixed catalog. The implemented pipeline is S1 name-only BM25 on validation data. The [general protocol](experimental_protocol.md) defines evaluation and selection. The [sparse protocol](experiments/01_sparse_retrieval.md) defines the S1–S7 sequence. [Project status](project_status.md) records verification and open gaps.
+
+## Repository layout
+
+| Path | Current contents |
+|---|---|
+| `src/intelligent_product_search/` | `data.py` and the `preprocessing`, `retrieval`, `evaluation` and `benchmarking` subpackages |
+| `scripts/` | `create_splits.py` and `run_sparse.py` |
+| `configs/sparse/` | `s1_bm25_baseline.json` |
+| `data/raw/wands/`, `data/splits/` | Local WANDS inputs and frozen split artifacts |
+| `notebooks/` | `01_data_audit.ipynb` and `02_eda.ipynb`. Dataset schema is in `data/README.md`. |
+| `tests/` | `test_data.py` plus `evaluation/`, `preprocessing/` and `retrieval/` suites |
+| `results/sparse/s1_bm25_baseline/` | Saved S1 validation outputs |
+
+Setuptools discovers packages under `src/`. `pyproject.toml` supports Python 3.11–3.12 and declares NumPy 1.26.4, pandas <3 and additional analysis and neural dependencies. The sparse runner uses NumPy and pandas. Split generation uses scikit-learn. `requirements-lock.txt` records pins from the verified macOS x86_64/Python 3.11 development environment. The [installation procedure](project_status.md#development-installation) applies them as pip constraints to the requirements declared in `pyproject.toml`.
+
+## Data and sparse retrieval
+
+- `data.load_wands(data_dir)` reads the three tab-separated WANDS files and returns products, queries and labels as DataFrames. `load_dataset(data_dir, splits_dir)` returns products, queries joined with group and split assignments, and cleaned labels. Cleaning first drops identical judgment triples, then removes all judgments for each conflicting query-product pair. Validation requires nonblank product names and queries and checks schema, keys, references, expected counts, reviewed groups and split isolation.
+- The loader compares raw SHA-256 values with `split_config.json` and the assignment CSV with a hard-coded SHA-256. It checks group and split counts directly against loaded data. `split_summary.csv` is a diagnostic output of `create_splits.py`. The script reuses the data helpers and accepts `--output-dir PATH`, including directories outside the project root. With no option it targets `data/splits`. It refuses to overwrite any of the three named artifacts. A write failure can leave partial files in the chosen directory. The sparse runner consumes frozen inputs.
+- `preprocessing.tokenizer.tokenize(text: str) -> list[str]` applies P0 to queries and product names. It uses NFC, lowercasing and whitespace splitting, trims Unicode category P punctuation at token boundaries, drops empty tokens and preserves internal punctuation and repetitions. This changes boundary-sensitive expressions and identifiers such as `50%`, `-10`, `.5` and `#1234`, narrowing the preservation rule in sparse protocol §5.1. The saved S1 baseline uses this behavior.
+- `retrieval.inverted_index.InvertedIndex.build(product_ids, texts, tokenizer) -> InvertedIndex` preserves input order and assigns contiguous internal document IDs. Its `PostingList` records have aligned `int32` document IDs and frequencies, with `df` derived from length. The index stores `int64` product IDs, `int32` document lengths and average length, with derived `n_docs` and `vocabulary_size`. It accepts empty documents and rejects empty catalogs, duplicate IDs and unequal input lengths. Posting statistics can be reused across BM25 parameters.
+- `retrieval.bm25.BM25(index, tokenizer, k1=1.2, b=0.75)` precomputes positive Lucene-style IDF and length normalization. `score(query) -> np.ndarray` accumulates vectorized posting contributions in a dense float64 score array with binary query-term weighting. The saturation calculation scales by `k1` for `k1 >= 1` to avoid intermediate overflow. `search(query, k=50) -> tuple[np.ndarray, np.ndarray]` returns aligned product IDs and scores. The caller supplies matching tokenizers and keeps the parameters and index contents stable after initialization.
+- `retrieval.top_k.select_top_k(scores, product_ids, k) -> np.ndarray` returns internal document IDs. It takes aligned 1-D arrays and a positive integer cutoff and assumes finite scores and unique product IDs. It selects positive scores without padding, resolves boundary ties by ascending product ID and returns descending score order with ascending product ID for ties. The runner assigns 1-based ranks.
+
+## Evaluation interfaces
+
+`evaluation/relevance.py` builds nested qrels via `build_qrels(labels)`, rejects duplicate pairs and unknown labels, and maps Exact, Partial and Irrelevant to grades 2, 1 and 0. Unjudged pairs have no qrel entry and contribute zero gain at their original rank. `evaluation/metrics.py` provides Recall, R-cap, Judged, DCG, ideal DCG and NDCG. `evaluation/validation.py` checks cutoffs, prediction coverage, depth, catalog IDs, duplicates, pool membership, ranking completeness and metric record consistency.
+
+| Entry point | Inputs and result |
+|---|---|
+| `evaluate_retrieval(predictions, queries, qrels, catalog_ids, config_id, retrieval_depth, retrieval_cutoffs, ranking_cutoffs, pool_sizes)` | DataFrame with strict/broad Recall and R-cap, Judged at retrieval cutoffs, full NDCG and oracle NDCG at ranking cutoffs |
+| `evaluate_ranking(predictions, candidate_pools, queries, qrels, catalog_ids, config_id, pool_size, ranking_depth, ranking_cutoffs)` | DataFrame with full, pool and oracle NDCG plus Judged at ranking cutoffs for supplied fixed pools |
+| `aggregate_metrics(results)` | DataFrame with query-level macro averages and counts of eligible and total queries |
+
+The first two functions live in `evaluation/evaluator.py`. They accept mappings from query ID to ordered product IDs, including empty lists, and require query metadata and a qrel mapping for each evaluated query. An explicitly empty qrel mapping is accepted. `build_qrels` alone omits queries without any rows, so callers must supply empty mappings when needed. Aggregation lives in `evaluation/aggregation.py`. Ineligible metric values are NaN.
+
+## S1 runner and output contract
+
+`scripts/run_sparse.py --config PATH` accepts optional `--data-dir`, `--splits-dir` and `--output-dir`. Defaults are project-root-relative `data/raw/wands`, `data/splits` and `results/sparse/<config_id>`. `load_config(path)` restricts the CLI to BM25, name-only F1, P0 and validation. `run_experiment(config, data_dir, splits_dir, output_dir)` expects the caller to validate the config. It indexes the full catalog, retrieves for validation queries sorted by query ID, evaluates and aggregates, benchmarks separately and writes a new output directory. Effectiveness evaluation has access to qrels. BM25 inference receives only the query and catalog index. The CLI rejects existing output directories up front. Saving is non-atomic and can leave partial files after a write failure.
+
+| File | Format |
+|---|---|
+| `config.json` | Input configuration snapshot |
+| `dataset.json` | Dataset and evaluation counts, raw/input split hashes and index counts |
+| `environment.json` | UTC timestamp, system, hardware, software, thread environment variables and Git metadata when available |
+| `predictions.csv` | `query_id, product_id, rank, score` |
+| `query_metrics.csv` | `config_id, query_id, query_group_id, split, metric, k, pool_size, value, eligible` |
+| `aggregate_metrics.csv` | `config_id, split, metric, k, pool_size, mean, n_eligible, n_queries` |
+| `retrieval_summary.json` | Empty/short-list counts and candidate count statistics |
+| `benchmark.json` | Build and model initialization seconds, latency settings/summary in ms and memory estimates in bytes |
+| `latency.csv` | `pass, query_id, latency_ms` in original query order within each 1-based pass |
+
+CSV uses blank cells for absent pool sizes and undefined metrics. JSON rejects nonfinite numbers. Reconstruct empty prediction lists from the selected query IDs.
+
+## Benchmarking and extension boundaries
+
+- `benchmarking.latency.measure_latency(operation, inputs, n_warmup=10, n_passes=5, seed=42) -> np.ndarray` returns float64 timings shaped as passes × inputs in original input order. It times synchronous calls with `perf_counter_ns` after sampled warm-up and shuffles execution within each pass. `summarize_latency(latencies)` reports count, mean, p50, p95, min and max. S1 times loaded top-500 retrieval from raw query through ranked arrays.
+- `benchmarking.memory.array_memory_bytes(arrays)` sums distinct array payloads by object identity. `estimate_object_memory_bytes(obj)` walks supported containers, dataclasses and array bases. The runner estimates the index plus BM25 IDF and length normalization via private attributes. These estimates omit transient scoring allocations, and shared views and object arrays have limited accounting.
+- `benchmarking.environment.collect_environment(project_root)` records environment metadata. Thread variables can be unset and give no effective thread counts. Hardware fields and Git metadata depend on platform and command availability.
+- Planned boundaries include field-specific document representation, field-aware sparse scoring, dense and hybrid retrieval, fixed-pool reranking, a composed search pipeline and group-aware statistics. Full-system benchmarking and robustness/catalog evolution also remain planned. Model/index persistence and advanced sparse pruning are deferred. CPU is the reference inference environment. GPU inference remains optional.

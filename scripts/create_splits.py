@@ -1,3 +1,12 @@
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import sklearn
+from sklearn.model_selection import StratifiedGroupKFold
+
 from intelligent_product_search.data import (
     EQUIVALENT_QUERY_PAIRS,
     RELEVANCE_LABELS,
@@ -8,14 +17,6 @@ from intelligent_product_search.data import (
     validate_dataset_version,
     validate_raw_data,
 )
-
-import json
-from pathlib import Path
-
-import numpy as np
-import pandas as pd
-import sklearn
-from sklearn.model_selection import StratifiedGroupKFold
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data/raw/wands"
@@ -212,7 +213,7 @@ def summarize_splits(queries):
     return pd.DataFrame(rows)
 
 
-def save_artifacts(queries, summary, fingerprints):
+def save_artifacts(queries, summary, fingerprints, output_dir):
     config = {
         "algorithm": "sklearn.model_selection.StratifiedGroupKFold",
         "target_proportions": {"train": 0.6, "validation": 0.2, "test": 0.2},
@@ -228,26 +229,36 @@ def save_artifacts(queries, summary, fingerprints):
         "input_sha256": fingerprints,
         "scikit_learn_version": sklearn.__version__,
     }
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    queries[["query_group_id", "split"]].to_csv(OUTPUT_DIR / "query_splits.csv")
-    summary.to_csv(OUTPUT_DIR / "split_summary.csv", index=False)
-    (OUTPUT_DIR / "split_config.json").write_text(
-        json.dumps(config, indent=2) + "\n", encoding="utf-8"
-    )
+    assignments_path = output_dir / "query_splits.csv"
+    summary_path = output_dir / "split_summary.csv"
+    config_path = output_dir / "split_config.json"
+    for path in (assignments_path, summary_path, config_path):
+        if path.exists() or path.is_symlink():
+            raise FileExistsError(f"Split artifact already exists: {path}")
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    queries[["query_group_id", "split"]].to_csv(assignments_path, mode="x")
+    summary.to_csv(summary_path, index=False, mode="x")
+    with config_path.open("x", encoding="utf-8") as file:
+        file.write(json.dumps(config, indent=2) + "\n")
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Generate the fixed WANDS split artifacts.")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    args = parser.parse_args(argv)
+
     queries, judgments, fingerprints = load_prepared_data()
     queries = build_query_inputs(queries, judgments)
     queries["fold"] = assign_folds(queries)
     queries["split"] = np.asarray(FOLD_TO_SPLIT)[queries["fold"]]
     validate_splits(queries, judgments, fingerprints)
     summary = summarize_splits(queries)
-    save_artifacts(queries, summary, fingerprints)
+    save_artifacts(queries, summary, fingerprints, args.output_dir)
     print("All integrity checks passed.")
     print(summary[["split", "queries", "query_groups", "judgments"]].to_string(index=False))
     print(f"Query 366 ({queries.at[366, 'query']}) is in {queries.at[366, 'split']}.")
-    print(f"Artifacts written to {OUTPUT_DIR.relative_to(ROOT)}")
+    print(f"Artifacts written to {args.output_dir.resolve()}")
 
 
 if __name__ == "__main__":

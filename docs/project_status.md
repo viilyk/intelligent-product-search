@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-03  
-**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 P1 validation execution and analysis are complete. P2 protected Porter stemming validation and analysis are complete. P3 conservative stop-word removal validation and analysis are complete. Reduced P5a/P5b execution and analysis are complete. P5b is selected provisionally and both F4/F7 transfer configurations are prepared. The runs and analysis remain pending. P4 numeric and unit normalization is deferred.
+**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. Pretrained dense retrieval is the next active stage.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -16,7 +16,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Sparse runner and representation | Ordered F1–F7 serialization and all nine S2 configurations are tested. Synthetic S1, S2 F6 KV/V and F7 CLI runs cover selected fields, full-catalog indexing, short and empty results, the nine artifact schemas and overwrite protection. |
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
-| Further experiments | Reduced P5, provisional sparse baselines, pretrained dense retrieval and adaptation, hybrid retrieval, reranking and pipeline selection are active. P4, S4–S7 and Q2–Q4 are deferred. Index persistence and advanced sparse pruning remain deferred. |
+| Further experiments | Reduced P5 and provisional sparse baseline selection are complete. Pretrained dense retrieval is next, followed by domain adaptation, hybrid retrieval and reranking. P4, S4–S7 and Q2–Q4 are deferred. Index persistence and advanced sparse pruning remain deferred. |
 
 The full pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
@@ -134,13 +134,27 @@ Mean document length fell 4.89%, vocabulary fell by 27 terms, postings fell 4.00
 
 ## Reduced P5 combined preprocessing
 
-The [reduced P5 plan](experiments/01_sparse_retrieval.md#56-s3-execution-strategy) compares two F6-V Q0 configurations at the existing BM25 and validation settings. `s3_bm25_f6_v_p5a` combines ASCII hyphen splitting with protected Porter stemming. `s3_bm25_f6_v_p5b` adds conservative stopword removal before stemming. Both preserve slash compounds. The existing loader and tokenizer validate both configurations. Both WANDS validation runs and the [P5 notebook analysis](../notebooks/03_sparse_retrieval.ipynb#p5--combined-preprocessing) are complete. The [F4 P5b](../configs/sparse/s3_bm25_f4_p5b.json) and [F7 P5b](../configs/sparse/s3_bm25_f7_p5b.json) transfer configurations passed the existing loader. Both copy the F6-V P5b preprocessing block exactly and preserve their S2 Q0 representation, BM25 and validation settings. The transfer runs remain pending.
+The [reduced P5 plan](experiments/01_sparse_retrieval.md#56-s3-execution-strategy) compares two F6-V Q0 configurations at the existing BM25 and validation settings. `s3_bm25_f6_v_p5a` combines ASCII hyphen splitting with protected Porter stemming. `s3_bm25_f6_v_p5b` adds conservative stopword removal before stemming. Both preserve slash compounds. The existing loader and tokenizer validate both configurations. Both WANDS validation runs and the [P5 notebook analysis](../notebooks/03_sparse_retrieval.ipynb#p5--combined-preprocessing) are complete. The [F4 P5b](../configs/sparse/s3_bm25_f4_p5b.json) and [F7 P5b](../configs/sparse/s3_bm25_f7_p5b.json) transfer configurations passed the existing loader. Both copy the F6-V P5b preprocessing block exactly and preserve their S2 Q0 representation, BM25 and validation settings.
 
 P5a and P5b matched P0 and P2 on saved input fingerprints, catalog counts, validation query IDs, group IDs and metric eligibility. Recorded OS, hardware, software and thread environment settings matched. Both P5 runs recorded commit `59d9438ebb0dacaf016a648582af1b81bbb33341` with `dirty=true`.
 
 Strict R-cap@50 was 0.633075 for P2, 0.642508 for P5a and 0.642985 for P5b. The exploratory paired differences were +0.009433 for P5a minus P2 (95% CI [−0.001121, 0.025632]), +0.000477 for P5b minus P5a ([−0.001513, 0.002434]), and +0.009911 for P5b minus P2 ([−0.000884, 0.026114]). None of these intervals establishes equivalence. P5a had slightly higher full and pool-oracle NDCG point estimates than P5b.
 
-Selected **P5b** as the shared provisional F4/F7 transfer configuration. Relative to P2, it has 3.23% fewer postings and 6.13% lower estimated retriever memory, with a higher primary point estimate. P5a and P2 are retained as historical alternatives. Historical timing scopes differ, timings are single-run observations, and memory estimates omit the stemming cache. Transferability and final preprocessing selection remain open.
+Selected **P5b** as the shared provisional F4/F7 transfer configuration. Relative to P2, it has 3.23% fewer postings and 6.13% lower estimated retriever memory, with a higher primary point estimate. P5a and P2 are retained as historical alternatives. Historical timing scopes differ, timings are single-run observations, and memory estimates omit the stemming cache.
+
+## P5b transfer and provisional sparse baselines
+
+The F4 and F7 validation transfers are complete. Their [notebook analysis](../notebooks/03_sparse_retrieval.ipynb#p5b-transfer-and-provisional-sparse-baseline-selection) reconciles fingerprints, settings, catalog size, validation groups and metric eligibility across the three P0/P5b pairs. The P5b preprocessing blocks are identical. F4 and F7 P5b recorded commit `b1b03307f77bbeb2ac454dea273896aec5183ea4` with `dirty=true`. The recorded environment fields matched across the transfer comparisons except for the F7 P0 CPU label (`i386`).
+
+Strict R-cap@50 rose from 0.526417 to 0.565648 for F4, 0.572093 to 0.627715 for F7, and 0.587637 to 0.642985 for F6-V. Exploratory paired 95% group-bootstrap intervals for the gains were [−0.004363, 0.087111], [0.019310, 0.096121], and [0.023366, 0.091679], respectively. The F4 gain is less certain. The separate intervals do not establish between-representation differences.
+
+| Role | Config ID | Strict R-cap@50 | Gain vs S1 | Paired 95% CI |
+|---|---|---:|---:|---|
+| Original reference | `s1_bm25_baseline` | 0.507601 | — | — |
+| Provisional best quality | `s3_bm25_f6_v_p5b` | 0.642985 | +0.135385 (+26.67%) | [0.070210, 0.201838] |
+| Provisional efficiency | `s3_bm25_f4_p5b` | 0.565648 | +0.058048 (+11.44%) | [0.004622, 0.115883] |
+
+F6-V P5b leads on the primary metric and Strict Recall among the consolidated Q0 configurations. F4 P5b raises pool-oracle NDCG@10 from S1’s 0.815808 to 0.860185 at 15.36 MiB estimated retriever memory versus S1’s 14.71 MiB. Keep F7 P5b as a historical intermediate candidate (0.627715 Strict R-cap@50, 0.904532 pool-oracle NDCG and 33.66 MiB, versus 53.34 MiB for F6-V P5b). Estimated memory excludes the stemming cache. Cache state, historical benchmark scope and single-run variability limit timing comparisons. Q1 remains a separate category-assisted comparison. These selections are provisional for dense and hybrid comparisons. Final system selection remains open.
 
 ## Protocol discrepancies and technical debt
 
@@ -157,15 +171,13 @@ Selected **P5b** as the shared provisional F4/F7 transfer configuration. Relativ
 
 ## Remaining work and dependencies
 
-S1, S2 including F7, Q1 and P1–P3 are complete. The [pipeline-first amendment](experimental_protocol.md#710-experimental-scope-and-execution) prioritizes a complete search system and measures the marginal contribution of sparse optimization to end-to-end results.
+S1, S2 including F7, Q1, P1–P3 and the reduced P5 transfers are complete. Provisional sparse baselines have been selected. The [pipeline-first amendment](experimental_protocol.md#710-experimental-scope-and-execution) prioritizes a complete search system and measures the marginal contribution of sparse optimization to end-to-end results.
 
-1. Complete the targeted F4/F7 transfer check using provisional P5b. The reduced F6-V comparisons are complete.
-2. Select provisional sparse baselines after transfer analysis to complete the current sparse stage.
-3. Develop pretrained dense retrieval, then perform domain adaptation.
-4. Develop hybrid retrieval.
-5. Develop reranking on controlled candidate pools with no-reranking references.
-6. Run targeted optimizations based on observed system limitations. Intermediate results may justify bringing a targeted step forward.
-7. Lock the best-quality and efficiency-oriented configurations, follow the existing final refit protocol and perform held-out evaluation.
+1. Develop pretrained dense retrieval, then perform domain adaptation.
+2. Develop hybrid retrieval.
+3. Develop reranking on controlled candidate pools with no-reranking references.
+4. Run targeted optimizations based on observed system limitations. Intermediate results may justify bringing a targeted step forward.
+5. Lock the best-quality and efficiency-oriented configurations, follow the existing final refit protocol and perform held-out evaluation.
 
 P4 and S7 are deferred. S4 BM25 tuning, S5 field weighting and S6 BM25F remain high-priority deferred experiments. Q2 is a high-priority candidate after a dense baseline. Reconsider Q3 and Q4 across dense, hybrid and ranking architectures. Deferred work is optional and depends on observed limitations, expected system-level improvements and available time. Avoid exhaustive factorial searches. Keep sparse configurations provisional, preserve fixed splits and evaluation definitions, and keep held-out data isolated until final evaluation.
 

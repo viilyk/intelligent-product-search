@@ -1,0 +1,54 @@
+{
+    "config_id": "s3_bm25_f7_p5b",
+    "experiment_id": "S3",
+    "method": "bm25",
+    "representation": {
+        "id": "F7",
+        "fields": [
+            "product_name",
+            "product_description",
+            "product_class",
+            "category hierarchy"
+        ]
+    },
+    "preprocessing": {
+        "id": "P5b",
+        "compound_splitting": {
+            "hyphen": "split",
+            "slash": "preserve"
+        },
+        "stopword_removal": {
+            "method": "conservative"
+        },
+        "stemming": {
+            "method": "porter"
+        }
+    },
+    "parameters": {
+        "k1": 1.2,
+        "b": 0.75
+    },
+    "evaluation": {
+        "split": "validation",
+        "retrieval_depth": 500,
+        "retrieval_cutoffs": [
+            10,
+            20,
+            50,
+            100,
+            200,
+            500
+        ],
+        "ranking_cutoffs": [
+            5,
+            10,
+            20
+        ],
+        "pool_sizes": [
+            50,
+            100,
+            200,
+            500
+        ]
+    }
+}

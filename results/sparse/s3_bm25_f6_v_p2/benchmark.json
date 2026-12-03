@@ -1,0 +1,21 @@
+{
+    "index_build_seconds": 14.86850076400151,
+    "model_init_seconds": 0.05018887099868152,
+    "latency": {
+        "retrieval_depth": 500,
+        "n_warmup": 10,
+        "n_passes": 5,
+        "seed": 42,
+        "n_measurements": 480,
+        "mean_ms": 0.5972044020833333,
+        "p50_ms": 0.425292,
+        "p95_ms": 1.784766,
+        "min_ms": 0.067271,
+        "max_ms": 4.37941
+    },
+    "memory": {
+        "index_array_bytes": 31791440,
+        "index_estimated_bytes": 55714359,
+        "retriever_estimated_bytes": 59584575
+    }
+}

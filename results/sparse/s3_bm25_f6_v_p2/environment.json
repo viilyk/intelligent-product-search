@@ -1,0 +1,32 @@
+{
+    "timestamp_utc": "2026-12-03T15:26:52.807736+00:00",
+    "system": {
+        "os": "Darwin",
+        "os_release": "22.6.0",
+        "os_version": "Darwin Kernel Version 22.6.0: Mon Apr 22 20:54:28 PDT 2024; root:xnu-8796.141.3.705.2~1/RELEASE_X86_64",
+        "architecture": "x86_64"
+    },
+    "hardware": {
+        "cpu_model": "Intel(R) Core(TM) i5-7360U CPU @ 2.30GHz",
+        "logical_cpu_count": 4,
+        "total_ram_bytes": 8589934592
+    },
+    "software": {
+        "python": "3.11.9",
+        "python_implementation": "CPython",
+        "python_executable": "/Users/macbook/Desktop/education/intelligent-product-search/.venv/bin/python",
+        "numpy": "1.26.4",
+        "pandas": "2.3.3"
+    },
+    "threading": {
+        "OMP_NUM_THREADS": null,
+        "MKL_NUM_THREADS": null,
+        "OPENBLAS_NUM_THREADS": null,
+        "VECLIB_MAXIMUM_THREADS": null,
+        "NUMEXPR_NUM_THREADS": null
+    },
+    "git": {
+        "commit": "4e3c373c3d58e7861b0ad897ffc0d3a4696e64b7",
+        "dirty": true
+    }
+}

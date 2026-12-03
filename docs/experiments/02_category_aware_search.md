@@ -2,7 +2,7 @@
 
 ## 1. Scope and motivation
 
-This protocol establishes a core cross-stage research direction following the validation-driven S2 review. Q1 starts with BM25. Category prediction and class compatibility are reusable research components whose inputs and outputs should remain conceptually independent of a particular retrieval model. The methods below are planned experiments.
+This protocol establishes a core cross-stage research direction following the validation-driven S2 review. Q1 was completed with BM25. Category prediction and class compatibility are reusable research components whose inputs and outputs should remain conceptually independent of a particular retrieval model. The methods below are planned experiments.
 
 - **Sparse retrieval.** Query expansion, weighted category terms and explicit class compatibility scoring.
 - **Dense retrieval.** Category-augmented inputs, separate query and category embeddings, category-aware training and negative sampling.
@@ -36,7 +36,7 @@ Full-catalog candidate generation can recover products outside the original cand
 | Q3 | Explicit class compatibility | Compare exact class match, lexical similarity and semantic similarity between query and product class names. Start with soft score adjustments and keep the full catalog eligible. |
 | Q4 | Learned class compatibility | Estimate directional query-class to product-class compatibility from training judgments. Compare targets such as Exact probability, Exact-or-Partial probability and expected graded relevance. Consider query-balanced and query-group-balanced aggregation, smoothing and backoff for rare or unseen pairs, and semantic priors. |
 
-Q1 is an early controlled experiment. Its validation results may inform later development. Q2–Q4 follow S5–S6 for the initial sparse comparison. Later applications can use dense, hybrid or reranking models. [Sparse execution sequence](01_sparse_retrieval.md#9-experimental-sequence)
+Q1 is a completed early controlled experiment. Its validation results may inform later development. The original plan placed Q2–Q4 after S5–S6. In the pipeline-first roadmap, Q2 remains a high-priority targeted candidate once a dense baseline is available. Reconsider Q3 and Q4 across dense, hybrid and ranking architectures as candidate pools and system limitations become clearer. These deferred experiments are optional. Proceed when observed limitations, expected system-level benefits and available time justify a targeted comparison. Keep the existing evaluation settings and safeguards. [Current execution roadmap](../experimental_protocol.md#710-experimental-scope-and-execution)
 
 Q4 measures directional empirical compatibility. Semantic similarity between class names is a separate signal and may be symmetric. Relevance probabilities estimated from WANDS are conditional on the judged candidate pool and lack catalog-wide calibration. Use a dedicated train-only coverage analysis before deciding the estimator, smoothing, backoff, multiple-class aggregation or score fusion.
 

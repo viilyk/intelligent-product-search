@@ -2,7 +2,7 @@
 
 This document tracks optional experiments and research directions that are not part of the mandatory experimental protocol.
 
-Experiments should be promoted to the active protocol based on baseline results, practical relevance, computational budget, and available time.
+Experiments should be scheduled based on observed limitations, expected system-level improvements and available time.
 
 ## 1. Product Representation
 
@@ -56,7 +56,7 @@ Experiments already specified in the active protocol retain their original statu
 
 ## 4. Query Understanding and Category-aware Search
 
-The [active protocol](experiments/02_category_aware_search.md) defines the core Q0–Q4 experiments. The former sparse CAT notes are retained here as optional methodological extensions. Use train-only evidence for learned class signals and validation for comparison.
+The [category-aware protocol](experiments/02_category_aware_search.md) defines Q0–Q4 and records which experiments are deferred. The former sparse CAT notes are retained here as optional methodological extensions. Use train-only evidence for learned class signals and validation for comparison.
 
 | ID | Open research idea |
 |---|---|
@@ -78,7 +78,15 @@ Optional experiments should be prioritized when they:
 
 The held-out test split must not be used to prioritize backlog experiments.
 
-No experiment in this backlog is mandatory unless explicitly included in the active experimental protocol.
+Deferred experiments remain optional even when the protocols define them. Prioritize a complete retrieval and ranking pipeline, then test the marginal contribution of targeted optimizations. Intermediate results may justify earlier targeted work. Avoid exhaustive factorial searches. [Current execution roadmap](experimental_protocol.md#710-experimental-scope-and-execution)
+
+| Deferred experiment | Priority and revisit condition |
+|---|---|
+| P4 numeric and unit normalization | Revisit if numerical or unit mismatches limit the resulting pipeline. |
+| S4 BM25 tuning, S5 field weighting, S6 BM25F | High priority when observed sparse limitations suggest useful system-level improvements. |
+| Q2 weighted query expansion | High-priority candidate once a dense baseline is available. |
+| Q3 explicit and Q4 learned class compatibility | Reconsider for dense and hybrid candidate generation or fixed-pool ranking. Keep train-only estimation safeguards for Q4. |
+| S7 final sparse comparison | Revisit if a separate comparison helps final pipeline selection. Provisional sparse baselines support earlier work. |
 
 ## Advanced Text Preprocessing
 

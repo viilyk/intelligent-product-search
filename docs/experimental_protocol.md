@@ -284,7 +284,7 @@ For each retrieval configuration and candidate pool size, all compared rerankers
 
 This design controls for differences in candidate availability and composition, allowing the contribution of the reranking model to be evaluated independently of changes in the retrieval stage.
 
-All considered reranking configurations are evaluated in combination with the shortlisted retrieval configurations.
+Use a bounded set of retrieval, reranker and pool-size combinations chosen to answer specific questions. Keep candidate pools identical within each controlled reranker comparison.
 
 A separate preliminary reranker selection stage is not required under the primary experimental protocol. Evaluation on an independent candidate pool or on all judged products may be introduced if additional diagnostic experiments or computational constraints justify it.
 
@@ -829,7 +829,7 @@ A dedicated product-holdout evaluation may be conducted as an optional extension
 
 ### 7.10. Experimental Scope and Execution
 
-The primary experimental scope includes:
+The experimental scope includes the following directions. The current execution order and deferred work are identified below.
 
 - Standard and field-aware BM25 retrieval.
 - Query understanding and category-aware search across sparse, dense, hybrid and reranking stages.
@@ -856,7 +856,21 @@ Hardware-dependent measurements are interpreted according to the computational e
 
 The original sparse scope and E1 experiment identifiers remain in §7.2. After reviewing S2, the project adds [Query Understanding and Category-aware Search](experiments/02_category_aware_search.md) as a core cross-stage direction. Descriptions consistently improved the tested sparse contrasts, and catalog categories showed promising effects. An early controlled Q1 comparison will test whether a supplied query-side category adds value beyond catalog fields. These validation-driven changes were introduced after S2. They preserve the relevance definitions, evaluation criteria and held-out restrictions.
 
-Initial execution order: S1 (complete), S2 including F7 and sparse representation selection (complete), Q1 (next, against corresponding Q0 settings), S3 preprocessing, S4 standard BM25 tuning, S5–S6 field-aware BM25 and BM25F, Q2–Q4 advanced category-aware experiments, then S7 final sparse retrieval comparison. Q1 may inform later development. Category prediction and class compatibility remain conceptually independent of individual models. The corresponding dense, hybrid and reranking applications are planned research directions. [Sparse protocol](experiments/01_sparse_retrieval.md#9-experimental-sequence)
+The earlier plan placed Q1 after S1 and S2 (including F7 and representation selection), followed by S3, S4, S5–S6, Q2–Q4 and S7. Q1 may inform later development. Category prediction and class compatibility remain conceptually independent of individual models. The corresponding dense, hybrid and reranking applications are planned research directions. [Sparse protocol](experiments/01_sparse_retrieval.md#9-experimental-sequence)
+
+#### Pipeline-first execution amendment (2026-12-03, after P3)
+
+The earlier plan placed extensive sparse optimization before the complete pipeline. After S1, S2, Q1 and the individual P1–P3 experiments, the revised plan prioritizes building a complete search system and measuring the marginal contribution of sparse optimizations to that system. Existing experiment IDs, decisions at the time, outputs and evaluation rules are preserved.
+
+1. Complete reduced P5 on the fixed validation split, including the targeted transfer check.
+2. Establish provisional sparse baselines.
+3. Develop pretrained dense retrieval and then perform domain adaptation.
+4. Develop hybrid retrieval.
+5. Develop reranking.
+6. Run targeted optimizations that address observed system limitations.
+7. Lock the best-quality and efficiency-oriented configurations, perform the prescribed final refit where applicable, and evaluate on the held-out split.
+
+Targeted optimizations may move earlier when intermediate results justify them. Use limited comparisons tied to a specific limitation and avoid exhaustive factorial searches. P4 and S7 are deferred. S4, S5 and S6 are high-priority deferred sparse experiments. Q2 is a high-priority candidate after a dense baseline is available. Reconsider Q3 and Q4 across dense, hybrid and ranking architectures. Deferred work is optional and should be justified by observed limitations, expected system-level improvements and available time. Sparse baselines remain provisional until final lock. Fixed data splits, evaluation definitions and held-out isolation continue to apply. [Sparse protocol](experiments/01_sparse_retrieval.md#9-experimental-sequence) · [Category-aware protocol](experiments/02_category_aware_search.md)
 
 ## 8. Model Selection
 
@@ -913,7 +927,7 @@ The target shortlist size is approximately three to five retrieval configuration
 
 ### 8.4. End-to-End Pipeline Selection
 
-Shortlisted retrieval configurations are evaluated in combination with the considered reranking models and candidate pool sizes.
+Evaluate selected combinations of shortlisted retrievers, rerankers and candidate pool sizes under the bounded comparison design in §4.2.
 
 Each retrieval configuration retains its corresponding no-reranking baseline.
 

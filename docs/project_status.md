@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-03  
-**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 P1 validation execution and analysis are complete. P2 protected Porter stemming validation and analysis are complete. P3 conservative stop-word removal is prepared for validation and remains unexecuted.
+**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 P1 validation execution and analysis are complete. P2 protected Porter stemming validation and analysis are complete. P3 conservative stop-word removal validation and analysis are complete. Reduced P5 is prepared and unexecuted. P4 numeric and unit normalization is deferred.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -16,7 +16,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Sparse runner and representation | Ordered F1–F7 serialization and all nine S2 configurations are tested. Synthetic S1, S2 F6 KV/V and F7 CLI runs cover selected fields, full-catalog indexing, short and empty results, the nine artifact schemas and overwrite protection. |
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
-| Further experiments | Q2–Q4, S3–S7, dense and hybrid retrieval, trained rerankers and pipeline selection remain planned. Index persistence and advanced sparse pruning are deferred. |
+| Further experiments | Reduced P5, provisional sparse baselines, pretrained dense retrieval and adaptation, hybrid retrieval, reranking and pipeline selection are active. P4, S4–S7 and Q2–Q4 are deferred. Index persistence and advanced sparse pruning remain deferred. |
 
 The full pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
@@ -106,7 +106,7 @@ The factory validates the preprocessing ID as a nonblank string and derives beha
 | P1c | 0.588950 | +0.001313 | [−0.005439, 0.011662] |
 | P1d | 0.607378 | +0.019741 | [−0.000800, 0.048704] |
 
-The exploratory gains concentrate in a small set of validation queries. None of the 96 queries changed P0 token sequence or set, so the observed changes occurred without direct query-side transformation. Hyphen splitting had the clearest observed gains. Retaining original compounds and adding slash handling had small incremental estimates with intervals spanning zero. P1a and P1b are provisional P5 candidates. Keep P1d available as a secondary comparison and defer final preprocessing selection until P2–P4 and promising combinations have been evaluated.
+The exploratory gains concentrate in a small set of validation queries. None of the 96 queries changed P0 token sequence or set, so the observed changes occurred without direct query-side transformation. Hyphen splitting had the clearest observed gains. Retaining original compounds and adding slash handling had small incremental estimates with intervals spanning zero. P1a and P1b are provisional P5 candidates. Keep P1d available as a secondary comparison and defer final preprocessing selection. At the P1 review, the plan was to evaluate P2–P4 and promising combinations first. The later pipeline-first amendment supersedes that schedule.
 
 P0 recorded commit `4d3a7aa512cabf0b68a8bfc12e2c604284023c42` with `dirty=true`. P1 recorded `fd95ca5e0d7e034450f7958747a351c7ea692e18`, clean for P1a and dirty for P1b–P1d. Recorded system, hardware, software and thread environment settings matched. P1 timing includes query construction and configured tokenization. Historical P0 timing predates query construction, and the measurements are single runs. Object memory estimates do not measure RSS.
 
@@ -122,11 +122,21 @@ P2 Strict R-cap@50 rose from 0.587637 to 0.633075 (+0.045438, 95% paired group b
 
 P0 and P2 match on saved input fingerprints, catalog count, validation query IDs, group IDs and metric eligibility. Recorded OS, hardware, software and thread environment settings match. P2 records commit `4e3c373c3d58e7861b0ad897ffc0d3a4696e64b7` with `dirty=true`. The flag does not identify historical working-tree changes. Historical P0 timings predate query representation construction, and the saved measurements are single runs.
 
-## S3 P3 preparation
+## S3 P3 conservative stop-word removal
 
 The sole P3 configuration is `s3_bm25_f6_v_p3` on F6-V Q0. Its optional conservative filter removes 27 heuristic stopwords after P0. The independent P3 run leaves compound splitting and stemming disabled. For future combinations the order is P0, compound splitting, stop-word removal and then stemming. All protected terms are excluded from removal. Retained tokens preserve their order and repetitions. Empty token lists receive no fallback, while documents and queries remain in the catalog and evaluation sets. An alphabetic identifier that matches a removable token can be lost. [Sparse protocol](experiments/01_sparse_retrieval.md#55-p3-conservative-stop-word-removal)
 
 Temporary validation regressions for S1, F6-V P0, P1a, P1b and P2 reproduced all six deterministic artifacts per run byte for byte. Temporary outputs were removed and prior configurations and artifacts retained their hashes.
+
+The [P3 notebook analysis](../notebooks/03_sparse_retrieval.ipynb#p3--conservative-stop-word-removal) matched the F6-V Q0 control on fingerprints, catalog count, validation IDs, groups and metric eligibility. P3 Strict R-cap@50 was 0.591370 (+0.003733 vs P0, 95% paired group bootstrap CI [0.000526, 0.007754]). Of 76 eligible queries in 75 groups, 11 improved, 63 were unchanged and two worsened. Only one validation query lost a token (“an”), and its Strict R-cap@50 was unchanged. No validation query or catalog document became empty.
+
+Mean document length fell 4.89%, vocabulary fell by 27 terms, postings fell 4.00% and estimated retriever memory fell 2.03%. P3 recorded commit `8d5ebe85b385f029b35865bc01a78203de5486c2` with `dirty=true`. Recorded OS, hardware, software and thread environment settings matched the comparison runs. Historical P0 timing excludes query construction, latency comes from single runs, and P2 memory excludes its global stemming cache. Retain P3 as a lower-priority P5 candidate for efficiency. Final preprocessing selection remains open.
+
+## Reduced P5 preparation
+
+The [reduced P5 plan](experiments/01_sparse_retrieval.md#56-s3-execution-strategy) compares two F6-V Q0 configurations at the existing BM25 and validation settings. `s3_bm25_f6_v_p5a` combines ASCII hyphen splitting with protected Porter stemming. `s3_bm25_f6_v_p5b` adds conservative stopword removal before stemming. Both preserve slash compounds. The existing loader and tokenizer validate both configurations. WANDS P5 runs and transfer configurations remain pending.
+
+Use the saved P2 reference to assess whether either combination improves the quality–resource trade-off. After reviewing P5 results, select a promising preprocessing configuration to check on F4 and F7. Retain standalone P2 as a candidate if the combinations offer no meaningful improvement.
 
 ## Protocol discrepancies and technical debt
 
@@ -135,7 +145,7 @@ Temporary validation regressions for S1, F6-V P0, P1a, P1b and P2 reproduced all
 | P0 preserves only internal punctuation | Sparse protocol §5.1 calls for preserving numerical expressions and product identifiers. P0 strips punctuation at either boundary and can change their meaning. Keep S1 as the reference. Boundary recovery is deferred to P4. |
 | Preliminary benchmark gaps | General protocol §§10.2, 10.7 and 10.9 call for recorded execution settings, sparse offline costs and storage measurements. S1 records one combined tokenization/index build time and estimates in-memory sizes. Separate preprocessing timing, serialized size and explicit precision/batch metadata are absent. Effective thread settings are unknown. Full RSS and deployment measurements remain planned. |
 | Judged cutoff reporting | General protocol §5.4 calls for Judged for retrieved and final ranked lists. The historical initial run predates the cutoff-union change. The canonical run reports one Judged record per cutoff in the retrieval/ranking union, including Judged@5 for all 96 validation queries. |
-| Sparse sequence across protocols | General §7.2 preserves the original E1 experiment identifiers. General §7.10 and sparse §9 specify the amended execution order, with S4 before S5–S6. |
+| Sparse sequence across protocols | General §7.2 preserves the original E1 experiment identifiers. The pipeline-first amendments in general §7.10 and sparse §9 give the current order. |
 | Config and output safeguards | The CLI validates BM25, the validation split, representation parameters and tokenizer options and rejects existing output directories. Missing keys can raise `KeyError`, and the callable runner bypasses the CLI config gate. The output directory is created exclusively after computation, but a write failure can leave a partial run. Prediction CSV relies on frozen query metadata to recover empty lists. |
 | API assumptions | The caller enforces matching tokenizers and keeps index arrays and model parameters stable. Top-K assumes finite scores and unique product IDs. Evaluators require qrel entries even for queries with zero judgments, while the qrel builder omits such queries. S1 has no validation queries with zero judgments. |
 | Bootstrap numeric range | Finite inputs near float64 limits can overflow group sums or paired subtraction. WANDS metrics in [0, 1] stay within the intended numeric range. |
@@ -143,12 +153,16 @@ Temporary validation regressions for S1, F6-V P0, P1a, P1b and P2 reproduced all
 
 ## Remaining work and dependencies
 
-S1 and S2 are complete, including F7 and sparse representation selection. The validation-driven execution order is:
+S1, S2 including F7, Q1 and P1–P3 are complete. The [pipeline-first amendment](experimental_protocol.md#710-experimental-scope-and-execution) prioritizes a complete search system and measures the marginal contribution of sparse optimization to end-to-end results.
 
-1. **S3 next.** Execute P3 conservative stop-word removal, then evaluate P4. Use F6-V Q0 as the control. Retain P1a, P1b and P2 as provisional P5 candidates. Evaluate promising combinations and check transfer to F4 and F7 in P5. Expand the experiment set only when validation evidence suggests practical value. Keep query-only and category-assisted evidence separate.
-2. **S4 and S5–S6.** Tune standard BM25, then investigate weighted field BM25 and BM25F. Use S2 evidence to inform the field weight search.
-3. **Q2–Q4, then S7.** Investigate weighted expansion and explicit and learned compatibility. Complete train-only coverage analysis before designing Q4. Compare retained sparse configurations on effectiveness, efficiency, judgment coverage and oracle potential in S7.
-4. **Develop dense, hybrid and reranking stages.** Use exact pretrained dense retrieval as the initial reference before supervised adaptation. Define supervision and negative sampling before training, including treatment of unjudged pairs. A selected supervised model is needed for training-data scaling, and ESCI transfer requires a dedicated mapping and budget. Hybrid fusion requires sparse and dense candidates. Global shortlisting and fixed pools precede controlled reranker comparisons, with a no-reranking reference for each shortlisted retriever.
-5. **Select, lock and evaluate final pipelines.** Full benchmarking and validation comparisons precede best-quality and CPU-efficiency selection under the existing quality tolerance. Freeze configurations, training schedules and confirmatory hypotheses before supervised refitting on train plus validation and held-out evaluation. Robustness and catalog evolution diagnostics, demonstration and final report remain future work.
+1. Complete reduced P5 and the targeted F4/F7 transfer check.
+2. Establish provisional sparse baselines.
+3. Develop pretrained dense retrieval, then perform domain adaptation.
+4. Develop hybrid retrieval.
+5. Develop reranking on controlled candidate pools with no-reranking references.
+6. Run targeted optimizations based on observed system limitations. Intermediate results may justify bringing a targeted step forward.
+7. Lock the best-quality and efficiency-oriented configurations, follow the existing final refit protocol and perform held-out evaluation.
+
+P4 and S7 are deferred. S4 BM25 tuning, S5 field weighting and S6 BM25F remain high-priority deferred experiments. Q2 is a high-priority candidate after a dense baseline. Reconsider Q3 and Q4 across dense, hybrid and ranking architectures. Deferred work is optional and depends on observed limitations, expected system-level improvements and available time. Avoid exhaustive factorial searches. Keep sparse configurations provisional, preserve fixed splits and evaluation definitions, and keep held-out data isolated until final evaluation.
 
 Separate development decisions include P0 boundary protection and its relationship to the frozen baseline, feature serialization and field weight search, benchmark storage and timing scope, and whether to harden the runner's configuration, provenance and output contracts before adding new experiment modes. Any protocol change follows the amendment rules in general protocol §8.7.

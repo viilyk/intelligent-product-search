@@ -161,7 +161,14 @@ For combinations, the order is P0, optional compound splitting, optional stop-wo
 
 ### 5.6. S3 Execution Strategy
 
-Evaluate individual P1–P4 transformations on F6-V Q0. Retain P1a, P1b and P2 as provisional P5 candidates and compare promising combinations in P5. Evaluate transfer to F4 and F7 during P5. Use validation evidence of practical quality or efficiency gains to justify any further sparse preprocessing experiments.
+The earlier plan called for individual P1–P4 runs on F6-V Q0 followed by combinations and a transfer check. P1–P3 are complete. The pipeline-first amendment defers P4 and limits the initial P5 comparison to two configurations on F6-V Q0:
+
+| Configuration | Hyphen | Slash | Stopword removal | Stemming |
+|---|---|---|---|---|
+| `s3_bm25_f6_v_p5a` | Split | Preserve | Disabled | Protected Porter |
+| `s3_bm25_f6_v_p5b` | Split | Preserve | Conservative | Protected Porter |
+
+Both retain the existing F6-V Q0 BM25 and validation settings. Compare them with standalone P2 and the saved controls to assess whether combining transformations improves quality or efficiency. After reviewing the results, select a promising preprocessing configuration to check on F4 and F7. Standalone P2 remains a candidate if the combinations offer no meaningful quality–resource improvement. That decision precedes creation of any transfer configs. Use this reduced P5 comparison to establish provisional sparse baselines.
 
 ## 6. BM25 Variants
 
@@ -245,7 +252,11 @@ Retrieval metrics retain their predefined denominators when fewer than K candida
 | S6 | BM25F |
 | S7 | Final sparse retrieval comparison |
 
-The table preserves the original S-stage definitions. The validation-driven amendment after S2 adds an early Q1 comparison and later Q2–Q4 work from the [cross-stage category-aware search protocol](02_category_aware_search.md). The revised execution order is S1 (complete), S2 including F7 and representation selection (complete), Q1 (next), S3, S4, S5–S6, Q2–Q4, then S7. Use the corresponding Q0 settings as references for Q1. Early validation evidence may inform later experiments.
+The table preserves the original S-stage definitions. The amendment after S2 introduced Q1 before S3 and placed Q2–Q4 after S5–S6. S1, S2 (including F7), Q1 and P1–P3 are complete.
+
+The pipeline-first amendment after P3 changes the remaining execution order: reduced P5, provisional sparse baselines, pretrained dense retrieval and domain adaptation, hybrid retrieval, reranking, targeted optimization, then final best-quality and efficiency-oriented configuration lock and held-out evaluation. P4 and S7 are deferred. S4, S5 and S6 remain high-priority deferred experiments. Q2 is a high-priority candidate after a dense baseline. Reconsider Q3 and Q4 in the context of dense, hybrid and ranking architectures.
+
+Advance a deferred optimization only when observed limitations, expected system-level benefit and available time justify it. Targeted work may move earlier based on intermediate results. Preserve the fixed splits and relevance and evaluation rules, and avoid exhaustive factorial searches. [General execution roadmap](../experimental_protocol.md#710-experimental-scope-and-execution) · [Category-aware protocol](02_category_aware_search.md)
 
 Promising configurations are retained throughout the experimental sequence to avoid premature exclusion based on small metric differences.
 

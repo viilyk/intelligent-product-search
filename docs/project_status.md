@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-03  
-**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 preprocessing is next.
+**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 P1 is ready for validation execution.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -18,7 +18,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
 | Further experiments | Q2–Q4, S3–S7, dense and hybrid retrieval, trained rerankers and pipeline selection remain planned. Index persistence and advanced sparse pruning are deferred. |
 
-The full pytest suite passed **455 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 53 preprocessing, 113 retrieval, 41 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
+The full pytest suite passed **488 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 79 preprocessing, 113 retrieval, 48 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
 ## Development installation
 
@@ -90,15 +90,23 @@ Q0 records commit `4d3a7aa512cabf0b68a8bfc12e2c604284023c42` with `dirty=true` f
 
 Current latency includes query representation construction inside `search_query`. Historical S1–S2 timings lacked this component, so direct latency comparisons require caution. Q1 timing excludes upstream prediction of the supplied WANDS class. F7 also has differing CPU model strings across the two recordings. Single-run differences do not isolate expansion cost.
 
+## S3 P1 preparation
+
+P1a–P1d use the shared F6-V Q0 control and keep its query representation, BM25 parameters and validation settings. They compare independent ASCII hyphen and slash modes using the current tokenizer factory. Unit and synthetic runner tests cover alphabetic-only matching, intra-compound deduplication, cross-token frequencies, config validation, and shared indexing and timed query tokenization. Full WANDS P1 runs remain pending. [Sparse protocol](experiments/01_sparse_retrieval.md#53-p1-compound-splitting-on-f6-v)
+
+Temporary validation runs of S1 and F6-V Q0 reproduced predictions, query metrics, aggregate metrics, retrieval summary, dataset metadata and saved configuration byte for byte. Temporary outputs were removed. Timing and environment records were outside the equality check.
+
+The factory validates the preprocessing ID as a nonblank string and derives behavior from the modes. It does not enforce an ID registry or mode consistency with the ID. The supplied configs explicitly match the planned variants. P1 operates after unchanged P0, so numeric boundary losses remain for P4.
+
 ## Protocol discrepancies and technical debt
 
 | Issue | Current evidence and implication |
 |---|---|
-| P0 preserves only internal punctuation | Sparse protocol §5.1 calls for preserving numerical expressions and product identifiers. P0 strips punctuation at either boundary and can change their meaning. Keep S1 as the reference and resolve the treatment of those tokens in S3. |
+| P0 preserves only internal punctuation | Sparse protocol §5.1 calls for preserving numerical expressions and product identifiers. P0 strips punctuation at either boundary and can change their meaning. Keep S1 as the reference. Boundary recovery is deferred to P4. |
 | Preliminary benchmark gaps | General protocol §§10.2, 10.7 and 10.9 call for recorded execution settings, sparse offline costs and storage measurements. S1 records one combined tokenization/index build time and estimates in-memory sizes. Separate preprocessing timing, serialized size and explicit precision/batch metadata are absent. Effective thread settings are unknown. Full RSS and deployment measurements remain planned. |
 | Judged cutoff reporting | General protocol §5.4 calls for Judged for retrieved and final ranked lists. The historical initial run predates the cutoff-union change. The canonical run reports one Judged record per cutoff in the retrieval/ranking union, including Judged@5 for all 96 validation queries. |
 | Sparse sequence across protocols | General §7.2 preserves the original E1 experiment identifiers. General §7.10 and sparse §9 specify the amended execution order, with S4 before S5–S6. |
-| Config and output safeguards | The CLI validates the BM25/P0 validation mode and representation parameters and rejects existing output directories. Missing keys can raise `KeyError`, and the callable runner bypasses the CLI config gate. The output directory is created exclusively after computation, but a write failure can leave a partial run. Prediction CSV relies on frozen query metadata to recover empty lists. |
+| Config and output safeguards | The CLI validates BM25, the validation split, representation parameters and tokenizer options and rejects existing output directories. Missing keys can raise `KeyError`, and the callable runner bypasses the CLI config gate. The output directory is created exclusively after computation, but a write failure can leave a partial run. Prediction CSV relies on frozen query metadata to recover empty lists. |
 | API assumptions | The caller enforces matching tokenizers and keeps index arrays and model parameters stable. Top-K assumes finite scores and unique product IDs. Evaluators require qrel entries even for queries with zero judgments, while the qrel builder omits such queries. S1 has no validation queries with zero judgments. |
 | Bootstrap numeric range | Finite inputs near float64 limits can overflow group sums or paired subtraction. WANDS metrics in [0, 1] stay within the intended numeric range. |
 | Split provenance and benchmark accounting | The loader pins the assignment hash and validates raw hashes, group integrity and counts. It does not validate `split_summary.csv` or the algorithm metadata against the generator. The generator refuses to overwrite existing split artifacts. Split metadata records scikit-learn but omits other historical environment versions. Memory estimates rely on private model state and limited object-graph accounting. |
@@ -107,7 +115,7 @@ Current latency includes query representation construction inside `search_query`
 
 S1 and S2 are complete, including F7 and sparse representation selection. The validation-driven execution order is:
 
-1. **S3 next.** Evaluate preprocessing. Keep query-only and category-assisted evidence separate.
+1. **S3 next.** Run P1a–P1d against F6-V Q0 on validation, then evaluate the remaining preprocessing variants. Keep query-only and category-assisted evidence separate.
 2. **S4 and S5–S6.** Tune standard BM25, then investigate weighted field BM25 and BM25F. Use S2 evidence to inform the field weight search.
 3. **Q2–Q4, then S7.** Investigate weighted expansion and explicit and learned compatibility. Complete train-only coverage analysis before designing Q4. Compare retained sparse configurations on effectiveness, efficiency, judgment coverage and oracle potential in S7.
 4. **Develop dense, hybrid and reranking stages.** Use exact pretrained dense retrieval as the initial reference before supervised adaptation. Define supervision and negative sampling before training, including treatment of unjudged pairs. A selected supervised model is needed for training-data scaling, and ESCI transfer requires a dedicated mapping and budget. Hybrid fusion requires sparse and dense candidates. Global shortlisting and fixed pools precede controlled reranker comparisons, with a no-reranking reference for each shortlisted retriever.

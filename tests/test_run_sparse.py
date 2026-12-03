@@ -25,7 +25,7 @@ def runner():
     [
         ({"method": "dense"}, "Unsupported retrieval method"),
         ({"representation": {"id": "F8", "fields": ["product_name"]}}, "Unsupported product"),
-        ({"preprocessing": {"id": "P1"}}, "Unsupported preprocessing"),
+        ({"preprocessing": {"id": "P1", "stemming": True}}, "Unsupported preprocessing options"),
         ({"evaluation": {"split": "test"}}, "Only validation"),
         ({"config_id": "../outside"}, "Invalid configuration ID"),
     ],
@@ -306,7 +306,9 @@ def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
     assert memory["index_estimated_bytes"] <= memory["retriever_estimated_bytes"]
 
 
-@pytest.mark.parametrize("stem", ["s1_bm25_baseline", "s2_bm25_f6_kv", "q1_bm25_f7"])
+@pytest.mark.parametrize(
+    "stem", ["s1_bm25_baseline", "s2_bm25_f6_kv", "q1_bm25_f7", "s3_bm25_f6_v_p1a"],
+)
 def test_sparse_cli_rejects_existing_output_before_running(runner, monkeypatch, tmp_path, stem):
     existing = tmp_path / "existing"
     existing.mkdir()
@@ -327,7 +329,7 @@ def test_sparse_cli_rejects_existing_output_before_running(runner, monkeypatch, 
     
 
 def test_category_with_no_new_p0_terms_preserves_ranks_and_scores(runner):
-    tokenizer = runner["tokenize"]
+    tokenizer = runner["build_tokenizer"]({"id": "P0"})
     index = runner["InvertedIndex"].build([3, 1, 4], ["oak", "oak chair", "chair"], tokenizer)
     retriever = runner["BM25"](index=index, tokenizer=tokenizer)
     queries = pd.DataFrame([{"query_id": 7, "query": "Oak chair", "query_class": "CHAIR! OAK"}])
@@ -338,3 +340,76 @@ def test_category_with_no_new_p0_terms_preserves_ranks_and_scores(runner):
     assert original == expanded
     assert len(original_rows) == 3
     pd.testing.assert_frame_equal(original_rows, expanded_rows, check_exact=True)
+
+
+@pytest.mark.parametrize(
+    "suffix, hyphen, slash",
+    [
+        ("a", "split", "preserve"),
+        ("b", "preserve_and_split", "preserve"),
+        ("c", "preserve", "preserve_and_split"),
+        ("d", "preserve_and_split", "preserve_and_split"),
+    ],
+)
+def test_p1_configs_change_only_identifiers_and_preprocessing(runner, suffix, hyphen, slash):
+    baseline = runner["load_config"](S1_CONFIG.with_name("s2_bm25_f6_v.json"))
+    path = S1_CONFIG.with_name(f"s3_bm25_f6_v_p1{suffix}.json")
+    assert runner["load_config"](path) == baseline | {
+        "config_id": path.stem,
+        "experiment_id": "S3",
+        "preprocessing": {"id": f"P1{suffix}", "compound_splitting": {
+            "hyphen": hyphen, "slash": slash,
+        }},
+    }
+
+
+@pytest.mark.parametrize(
+    "stem, expected",
+    [
+        ("s2_bm25_f6_v", [[], []]),
+        ("s3_bm25_f6_v_p1d", [[10], [20]]),
+    ],
+)
+def test_pipeline_uses_configured_tokenizer_on_documents_queries_and_timed_search(
+    runner, monkeypatch, tmp_path, stem, expected,
+):
+    products = pd.DataFrame({
+        "product_id": [10, 20], "product_name": ["Desk-chair", "Oak"],
+        "product_description": [None, None], "product_features": [None, None],
+        "product_class": [None, None], "category hierarchy": [None, None],
+    })
+    queries = pd.DataFrame({
+        "query_id": [1, 2], "query_group_id": [1, 2], "split": ["validation"] * 2,
+        "query": ["Chair", "Oak/table"],
+    })
+    labels = pd.DataFrame({
+        "query_id": [1, 2], "product_id": [10, 20], "label": ["Exact", "Exact"],
+    })
+    monkeypatch.setitem(runner, "load_dataset", lambda **_: (products, queries, labels))
+    monkeypatch.setitem(runner, "collect_environment", lambda _: {})
+    monkeypatch.setitem(runner, "fingerprint", lambda _: "synthetic")
+    search_results = {}
+    search_query = runner["search_query"]
+
+    def capture_search(*, retriever, query, retrieval_depth, query_method):
+        hits = search_query(retriever, query, retrieval_depth, query_method=query_method)
+        search_results.setdefault(query["query_id"], []).append(hits)
+        return hits
+
+    monkeypatch.setitem(runner, "search_query", capture_search)
+    output = tmp_path / "out"
+    config_path = S1_CONFIG.with_name(f"{stem}.json")
+    monkeypatch.setattr(sys, "argv", [
+        "run_sparse.py", "--config", str(config_path), "--output-dir", str(output),
+    ])
+    runner["main"]()
+    predictions = pd.read_csv(output / "predictions.csv")
+    returned = predictions.groupby("query_id")["product_id"].agg(list).to_dict()
+    assert [returned.get(q, []) for q in (1, 2)] == expected
+    assert sum(map(len, search_results.values())) == 22  # Retrieval, warm-up, measured calls.
+    for q, ids in enumerate(expected, 1):
+        for result_ids, scores in search_results[q]:
+            assert result_ids.tolist() == ids
+            np.testing.assert_array_equal(scores, search_results[q][0][1])
+    latency = pd.read_csv(output / "latency.csv")
+    assert latency.groupby("query_id").size().to_dict() == {1: 5, 2: 5}

@@ -18,7 +18,7 @@ from intelligent_product_search.data import (
     load_dataset,
     fingerprint,
 )
-from intelligent_product_search.preprocessing.tokenizer import tokenize
+from intelligent_product_search.preprocessing.tokenizer import build_tokenizer
 from intelligent_product_search.preprocessing.representation import (
     REPRESENTATION_FIELDS,
     build_product_text,
@@ -105,8 +105,7 @@ def load_config(path: Path) -> dict:
         )
     )
 
-    if config["preprocessing"] != {"id": "P0"}:
-        raise ValueError("Unsupported preprocessing.")
+    build_tokenizer(config["preprocessing"])
 
     if config["evaluation"]["split"] != "validation":
         raise ValueError(
@@ -339,6 +338,8 @@ def run_experiment(
         {"method": "original"},
     )["method"]
 
+    tokenizer = build_tokenizer(config["preprocessing"])
+
     selected_queries = (
         queries.loc[queries["split"] == split]
         .sort_values("query_id")
@@ -385,7 +386,7 @@ def run_experiment(
     index = InvertedIndex.build(
         product_ids=products["product_id"].tolist(),
         texts=texts,
-        tokenizer=tokenize,
+        tokenizer=tokenizer,
     )
 
     index_build_seconds = perf_counter() - start
@@ -398,7 +399,7 @@ def run_experiment(
 
     retriever = BM25(
         index=index,
-        tokenizer=tokenize,
+        tokenizer=tokenizer,
         **config["parameters"],
     )
 

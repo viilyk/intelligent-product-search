@@ -130,6 +130,21 @@ Individual transformations are evaluated before combining promising preprocessin
 
 Exact tokenization rules and feature serialization decisions are documented alongside their implementation.
 
+### 5.3. P1 Compound Splitting on F6-V
+
+Use the saved F6-V Q0 configuration as the common P0 control. Preserve the original query representation, BM25 settings, catalog, validation split, cutoffs and candidate pool sizes.
+
+| Variant | ASCII hyphen | ASCII slash |
+|---|---|---|
+| P1a | Split | Preserve |
+| P1b | Preserve and split | Preserve |
+| P1c | Preserve | Preserve and split |
+| P1d | Preserve and split | Preserve and split |
+
+P0 remains unchanged. P1 acts on normalized P0 tokens and matches only complete forms of ASCII letter sequences joined by ASCII hyphens or by ASCII slashes. Numeric, mixed alphanumeric and mixed-separator forms are outside those patterns. When enabled, splitting deduplicates components within each token in first-occurrence order. Repetitions across separate original tokens remain. Preserve-and-split emits the original before its components.
+
+The rule is syntactic, so alphabetic technical terms can match. P1 leaves typographic punctuation, apostrophes, periods and other internal separators for separate investigations. Numeric boundary information such as a removed leading decimal point, sign or unit mark can still be lost in P0. Recovery is deferred to P4. Compare the four variants on validation before selecting any preprocessing configuration.
+
 ## 6. BM25 Variants
 
 Three primary scoring approaches are evaluated.

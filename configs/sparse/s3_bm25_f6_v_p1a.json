@@ -1,0 +1,50 @@
+{
+    "config_id": "s3_bm25_f6_v_p1a",
+    "experiment_id": "S3",
+    "method": "bm25",
+    "representation": {
+        "id": "F6",
+        "fields": [
+            "product_name",
+            "product_description",
+            "product_features",
+            "product_class",
+            "category hierarchy"
+        ],
+        "include_feature_keys": false
+    },
+    "preprocessing": {
+        "id": "P1a",
+        "compound_splitting": {
+            "hyphen": "split",
+            "slash": "preserve"
+        }
+    },
+    "parameters": {
+        "k1": 1.2,
+        "b": 0.75
+    },
+    "evaluation": {
+        "split": "validation",
+        "retrieval_depth": 500,
+        "retrieval_cutoffs": [
+            10,
+            20,
+            50,
+            100,
+            200,
+            500
+        ],
+        "ranking_cutoffs": [
+            5,
+            10,
+            20
+        ],
+        "pool_sizes": [
+            50,
+            100,
+            200,
+            500
+        ]
+    }
+}

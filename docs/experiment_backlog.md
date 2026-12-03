@@ -79,3 +79,105 @@ Optional experiments should be prioritized when they:
 The held-out test split must not be used to prioritize backlog experiments.
 
 No experiment in this backlog is mandatory unless explicitly included in the active experimental protocol.
+
+## Advanced Text Preprocessing
+
+### PRE-01 — Lemmatization
+
+Compare protected lemmatization against Porter stemming and unmodified lexical forms.
+
+Investigate whether linguistically informed normalization reduces overstemming and preserves product-specific terminology.
+
+Evaluate retrieval quality, preprocessing latency, dependencies, and index statistics.
+
+### PRE-02 — Word N-grams
+
+Extend unigram representations with word bigrams and, optionally, higher-order n-grams.
+
+Investigate whether local word order improves matching of product types, compound expressions, and specific attributes.
+
+Evaluate the effect on term frequencies, document length normalization, vocabulary size, index memory, and retrieval latency.
+
+### PRE-03 — Character N-grams
+
+Investigate character-level representations for spelling variations, typographical errors, compound words, and partially matching product identifiers.
+
+Compare standalone character-based retrieval with combinations of word-level and character-level scores.
+
+Account for increased index size and potentially noisy partial matches.
+
+### PRE-04 — Spelling Correction
+
+Investigate catalog-aware spelling correction and query expansion for misspelled search terms.
+
+Compare dictionary-based and frequency-based approaches.
+
+Preserve valid brand names, product identifiers, technical specifications, and rare catalog terminology.
+
+### PRE-05 — Semantic Attribute Normalization
+
+Investigate normalization of equivalent attribute expressions, abbreviations, and domain-specific terminology.
+
+Examples include color aliases, material terminology, and abbreviated product characteristics.
+
+Distinguish semantic equivalence from broader or merely related concepts to avoid introducing false matches.
+
+### PRE-06 — Structured Numerical Matching
+
+Extract numerical attributes and measurement units into structured representations.
+
+Investigate explicit matching of dimensions, quantities, numerical ranges, and unit-converted values.
+
+Compare structured compatibility signals against lexical numeric normalization from P4.
+
+Avoid treating numerical similarity as sufficient evidence of attribute compatibility.
+
+## Advanced Category-aware Search
+
+### CAT-07 — Adaptive Query Expansion
+
+Investigate query-dependent category expansion and weighting.
+
+Potential signals include:
+
+- Original query length.
+- Number and proportion of newly introduced category terms.
+- Lexical overlap between the original query and supplied category.
+- Category prediction confidence, when available.
+- Specific numerical or attribute constraints in the query.
+
+Motivation: Q1 improved aggregate retrieval quality across all evaluated product representations, but individual queries also degraded. The largest observed mean gains occurred for queries containing 3–4 P0 tokens, while the 5+ token subgroup declined across all three representations.
+
+These subgroup results are exploratory and insufficient to justify a fixed length-based expansion policy.
+
+Compare adaptive expansion against Q0, Q1, and fixed-weight Q2 using the established experimental protocol.
+
+Do not derive decision rules from the held-out test split.
+
+
+### PRE-07 — Apostrophe and Abbreviation Normalization
+
+Investigate specialized normalization of contractions, possessives and abbreviations. Test typographic punctuation normalization separately, including Unicode variants of hyphens, slashes, apostrophes and measurement marks.
+
+Preserve negation, lexicalized expressions, technical abbreviations, product identifiers, and measurement notation.
+
+Avoid generic apostrophe or period removal.
+
+### PRE-08 — Context-aware Compound Decomposition
+
+Investigate context-aware handling of internal separators beyond the ASCII hyphen and slash patterns in P1. Mixed alphanumeric forms such as e26/medium are outside P1. Alphabetic technical forms such as p-trap and l-shaped can match P1 and motivate contextual protection.
+
+Examples include:
+
+- 3-piece
+- 1-year
+- e26/medium
+- e12/candelabra
+- p-trap
+- l-shaped
+
+Compare context-aware decomposition with conservative preservation.
+
+Preserve original technical expressions where decomposition introduces additional matching terms.
+
+Evaluate the effect on retrieval quality, false matches, term frequencies, and index statistics.

@@ -7,6 +7,13 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 
+from collections.abc import Mapping
+
+from intelligent_product_search.preprocessing.query import (
+    SUPPORTED_QUERY_METHODS,
+    build_query_text,
+)
+
 from intelligent_product_search.data import (
     load_dataset,
     fingerprint,
@@ -65,6 +72,23 @@ def validate_representation(representation: dict) -> None:
     if set(representation) != expected_keys:
         raise ValueError("Unexpected representation parameters.")
 
+
+def validate_query_representation(representation: dict) -> None:
+    if not isinstance(representation, dict):
+        raise ValueError("Expected a query representation object.")
+
+    if set(representation) != {"method"}:
+        raise ValueError("Unexpected query representation parameters.")
+
+    method = representation["method"]
+
+    if (
+        not isinstance(method, str)
+        or method not in SUPPORTED_QUERY_METHODS
+    ):
+        raise ValueError("Unsupported query representation method.")
+    
+
 def load_config(path: Path) -> dict:
     with path.open(encoding="utf-8") as file:
         config = json.load(file)
@@ -72,8 +96,14 @@ def load_config(path: Path) -> dict:
     if config["method"] != "bm25":
         raise ValueError("Unsupported retrieval method.")
 
-    if validate_representation(config["representation"]):
-        raise ValueError("Unsupported product representation.")
+    validate_representation(config["representation"])
+
+    validate_query_representation(
+        config.get(
+            "query_representation",
+            {"method": "original"},
+        )
+    )
 
     if config["preprocessing"] != {"id": "P0"}:
         raise ValueError("Unsupported preprocessing.")
@@ -96,22 +126,45 @@ def load_config(path: Path) -> dict:
     return config
 
 
+def search_query(
+    retriever: BM25,
+    query: Mapping[str, object],
+    retrieval_depth: int,
+    *,
+    query_method: str = "original",
+) -> tuple[np.ndarray, np.ndarray]:
+
+    text = build_query_text(
+        query,
+        method=query_method,
+    )
+
+    return retriever.search(
+        text,
+        k=retrieval_depth,
+    )
+
+
 def run_retrieval(
     retriever: BM25,
     queries: pd.DataFrame,
     retrieval_depth: int,
+    *,
+    query_method: str = "original",
 ) -> tuple[dict[int, list[int]], pd.DataFrame]:
 
     predictions = {}
     records = []
 
-    for row in queries.itertuples(index=False):
-        product_ids, scores = retriever.search(
-            row.query,
-            k=retrieval_depth,
+    for query in queries.to_dict("records"):
+        product_ids, scores = search_query(
+            retriever=retriever,
+            query=query,
+            retrieval_depth=retrieval_depth,
+            query_method=query_method,
         )
 
-        query_id = int(row.query_id)
+        query_id = int(query["query_id"])
 
         predictions[query_id] = product_ids.tolist()
 
@@ -177,16 +230,20 @@ def benchmark_retriever(
     n_warmup: int = 10,
     n_passes: int = 5,
     seed: int = 42,
+    *,
+    query_method: str = "original",
 ) -> tuple[dict, pd.DataFrame]:
 
     index = retriever.index
 
     latencies = measure_latency(
-        operation=lambda query: retriever.search(
-            query,
-            k=retrieval_depth,
+        operation=lambda query: search_query(
+            retriever=retriever,
+            query=query,
+            retrieval_depth=retrieval_depth,
+            query_method=query_method,
         ),
-        inputs=queries["query"].tolist(),
+        inputs=queries.to_dict("records"),
         n_warmup=n_warmup,
         n_passes=n_passes,
         seed=seed,
@@ -277,6 +334,11 @@ def run_experiment(
     split = evaluation["split"]
     retrieval_depth = evaluation["retrieval_depth"]
 
+    query_method = config.get(
+        "query_representation",
+        {"method": "original"},
+    )["method"]
+
     selected_queries = (
         queries.loc[queries["split"] == split]
         .sort_values("query_id")
@@ -349,6 +411,7 @@ def run_experiment(
         retriever=retriever,
         queries=selected_queries,
         retrieval_depth=retrieval_depth,
+        query_method=query_method,
     )
 
     retrieval_summary = summarize_retrieval(
@@ -381,6 +444,7 @@ def run_experiment(
         retrieval_depth=retrieval_depth,
         index_build_seconds=index_build_seconds,
         model_init_seconds=model_init_seconds,
+        query_method=query_method,
     )
 
     dataset_info = {

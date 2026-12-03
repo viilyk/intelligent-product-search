@@ -89,19 +89,62 @@ def test_load_config_rejects_inconsistent_representation(runner, tmp_path, repre
         runner["load_config"](path)
 
 
+@pytest.mark.parametrize("suffix", ["f4", "f7", "f6_v"])
+def test_q1_config_changes_only_identifiers_and_query_representation(runner, suffix):
+    stem = f"q1_bm25_{suffix}"
+    s2_config = S1_CONFIG.with_name(f"s2_bm25_{suffix}.json")
+    baseline = runner["load_config"](s2_config)
+    assert "query_representation" not in baseline
+    assert runner["load_config"](S1_CONFIG.with_name(f"{stem}.json")) == baseline | {
+        "config_id": stem,
+        "experiment_id": "Q1",
+        "query_representation": {"method": "category_expansion"},
+    }
+
+
 @pytest.mark.parametrize(
-    "stem, final_document_length, matches_feature_key",
+    "setting, message",
     [
-        ("s1_bm25_baseline", 1, False),
-        ("s2_bm25_f6_kv", 8, True),
-        ("s2_bm25_f6_v", 7, False),
-        ("s2_bm25_f7", 6, False),
+        (None, "Expected a query representation object"),
+        (["original"], "Expected a query representation object"),
+        ({}, "Unexpected query representation parameters"),
+        ({"method": "original", "weight": 1}, "Unexpected query representation parameters"),
+        ({"method": "Q1"}, "Unsupported query representation method"),
+        ({"method": []}, "Unsupported query representation method"),
+    ],
+)
+def test_load_config_rejects_invalid_query_representation(runner, tmp_path, setting, message):
+    config = json.loads(S1_CONFIG.read_text(encoding="utf-8"))
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config | {"query_representation": setting}), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        runner["load_config"](path)
+
+
+@pytest.mark.parametrize(
+    "stem, final_document_length, q2_category, expected_q2_match",
+    [
+        ("s1_bm25_baseline", 1, None, False),
+        ("s2_bm25_f6_kv", 8, None, True),
+        ("s2_bm25_f6_v", 7, None, False),
+        ("s2_bm25_f7", 6, None, False),
+        ("explicit_original", 6, "garden", False),
+        ("q1_bm25_f7", 6, "  garden  ", True),
+        ("q1_bm25_f7", 6, pd.NA, False),
     ],
 )
 def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
-    runner, monkeypatch, tmp_path, stem, final_document_length, matches_feature_key,
+    runner, monkeypatch, tmp_path, stem, final_document_length, q2_category, expected_q2_match,
 ):
     config_path = S1_CONFIG.with_name(f"{stem}.json")
+    if stem == "explicit_original":
+        original = runner["load_config"](S1_CONFIG.with_name("s2_bm25_f7.json"))
+        config_path = tmp_path / "explicit_original.json"
+        config_path.write_text(json.dumps(original | {
+            "query_representation": {"method": "original"},
+        }), encoding="utf-8")
+    configured = json.loads(config_path.read_text(encoding="utf-8"))
+    method = configured.get("query_representation", {}).get("method", "original")
     products = pd.DataFrame({
         "product_id": [20, 10, 30], "product_name": ["oak", "oak", "pine"],
         "product_description": [None, None, "secondhand"],
@@ -114,6 +157,8 @@ def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
         [(2, 1, "validation", "unmatched"), (3, 3, "train", "pine"), (1, 1, "validation", "oak")],
         columns=["query_id", "query_group_id", "split", "query"],
     )
+    if stem in {"explicit_original", "q1_bm25_f7"}:
+        queries["query_class"] = [q2_category, None, "  OAK!  "]
     labels = pd.DataFrame(
         [(1, 20, "Exact"), (2, 30, "Partial"), (3, 30, "Exact")],
         columns=["query_id", "product_id", "label"],
@@ -139,7 +184,23 @@ def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
         "run_sparse.py", "--config", str(config_path), "--data-dir", str(data_dir),
         "--splits-dir", str(splits_dir), "--output-dir", str(output),
     ])
+    build_query_text = runner["build_query_text"]
+    construction_calls = []
+
+    def record_construction(query, *, method):
+        text = build_query_text(query, method=method)
+        construction_calls.append((query["query_id"], method, text))
+        return text
+
+    monkeypatch.setitem(runner, "build_query_text", record_construction)
     runner["main"]()
+
+    q1_text = "oak OAK!" if method == "category_expansion" else "oak"
+    q2_text = "unmatched garden" if stem == "q1_bm25_f7" and expected_q2_match else "unmatched"
+    expected_calls = [(1, method, q1_text), (2, method, q2_text)]
+    assert construction_calls[:2] == expected_calls
+    assert len(construction_calls[2:]) == 20  # 10 warmups and five measured passes.
+    assert set(construction_calls[2:]) == set(expected_calls)
 
     assert {path.name for path in output.iterdir()} == {
         "config.json", "dataset.json", "environment.json", "predictions.csv",
@@ -151,7 +212,7 @@ def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
         return json.loads((output / name).read_text(encoding="utf-8"))
 
     config = read_json("config.json")
-    assert config == json.loads(config_path.read_text(encoding="utf-8"))
+    assert config == configured
     dataset = read_json("dataset.json")
     paths = [*data_dir.glob("*.csv"), *splits_dir.iterdir()]
     assert dataset == {
@@ -170,7 +231,7 @@ def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
     predictions = pd.read_csv(output / "predictions.csv")
     assert list(predictions) == ["query_id", "product_id", "rank", "score"]
     expected_ranks = [[1, 10, 1], [1, 20, 2]]
-    if matches_feature_key:
+    if expected_q2_match:
         expected_ranks.append([2, 30, 1])
     assert predictions.iloc[:, :3].values.tolist() == expected_ranks
     assert np.isfinite(predictions["score"]).all()
@@ -199,7 +260,9 @@ def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
         assert record.eligible
         assert record.value == pytest.approx(judged_counts.get(record.query_id, 0) / record.k)
     strict = metrics.loc[metrics["metric"].eq("strict_recall") & metrics["k"].eq(50)]
-    assert strict.loc[strict["eligible"], "value"].tolist() == [1]
+    assert strict.loc[strict["eligible"], ["query_id", "value"]].values.tolist() == [[1, 1]]
+    broad = metrics.loc[metrics["metric"].eq("broad_recall") & metrics["k"].eq(50)]
+    assert broad.loc[broad["eligible"], "query_id"].tolist() == [1, 2]
 
     aggregate = pd.read_csv(output / "aggregate_metrics.csv")
     assert list(aggregate) == [*keys, "mean", "n_eligible", "n_queries"]
@@ -243,7 +306,7 @@ def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
     assert memory["index_estimated_bytes"] <= memory["retriever_estimated_bytes"]
 
 
-@pytest.mark.parametrize("stem", ["s1_bm25_baseline", "s2_bm25_f6_kv"])
+@pytest.mark.parametrize("stem", ["s1_bm25_baseline", "s2_bm25_f6_kv", "q1_bm25_f7"])
 def test_sparse_cli_rejects_existing_output_before_running(runner, monkeypatch, tmp_path, stem):
     existing = tmp_path / "existing"
     existing.mkdir()
@@ -260,3 +323,18 @@ def test_sparse_cli_rejects_existing_output_before_running(runner, monkeypatch, 
 
     assert list(existing.iterdir()) == [marker]
     assert marker.read_bytes() == b"existing run"
+
+    
+
+def test_category_with_no_new_p0_terms_preserves_ranks_and_scores(runner):
+    tokenizer = runner["tokenize"]
+    index = runner["InvertedIndex"].build([3, 1, 4], ["oak", "oak chair", "chair"], tokenizer)
+    retriever = runner["BM25"](index=index, tokenizer=tokenizer)
+    queries = pd.DataFrame([{"query_id": 7, "query": "Oak chair", "query_class": "CHAIR! OAK"}])
+    original, original_rows = runner["run_retrieval"](retriever, queries, 3)
+    expanded, expanded_rows = runner["run_retrieval"](
+        retriever, queries, 3, query_method="category_expansion",
+    )
+    assert original == expanded
+    assert len(original_rows) == 3
+    pd.testing.assert_frame_equal(original_rows, expanded_rows, check_exact=True)

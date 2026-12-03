@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-03  
-**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. Product representation selection remains open.
+**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 is prepared and unexecuted.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -18,7 +18,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
 | Further experiments | Q1–Q4, S3–S7, dense and hybrid retrieval, trained rerankers and pipeline selection remain planned. Index persistence and advanced sparse pruning are deferred. |
 
-The full pytest suite passed **421 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 33 preprocessing, 113 retrieval, 27 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
+The full pytest suite passed **455 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 53 preprocessing, 113 retrieval, 41 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
 ## Development installation
 
@@ -71,6 +71,14 @@ S2 representation selection is complete for sparse development. Retain **F1** as
 [Query Understanding and Category-aware Search](experiments/02_category_aware_search.md) is a core cross-stage research direction. Q1 starts with BM25 on F4, F7 and F6-V against corresponding query-only Q0 references. Category prediction and compatibility are planned as model-independent research components.
 
 An S1 regression run using the current runner wrote to a temporary directory. Predictions, per-query metrics, aggregates and retrieval summary matched the canonical artifacts byte for byte. Dataset metadata matched, including all fingerprints and index statistics. The temporary output was removed, and canonical artifact hashes were unchanged. Timing and environment records were outside the equality check.
+
+## Q1 preparation
+
+The Q1 configurations `q1_bm25_f4`, `q1_bm25_f7` and `q1_bm25_f6_v` match their saved S2 configurations except for the configuration and experiment IDs and the added `query_representation.method = category_expansion`. Synthetic tests cover configured methods, missing-class fallback, candidate changes, exact scores when expansion adds no new P0 terms, and the shared retrieval and benchmark path. Legacy configs default to `original` without modifying the configuration.
+
+A temporary WANDS Q0 run of canonical S1 reproduced predictions, per-query and aggregate metrics, retrieval summary, dataset metadata and saved configuration byte for byte. The temporary artifacts were removed. Full WANDS Q1 runs remain pending.
+
+Current latency includes query representation construction inside `search_query`. Historical S1–S2 timings lacked this component, so direct latency comparisons require caution. Q1 timing excludes upstream prediction of the supplied WANDS class.
 
 ## Protocol discrepancies and technical debt
 

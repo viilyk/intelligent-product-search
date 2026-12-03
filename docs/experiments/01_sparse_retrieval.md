@@ -70,6 +70,29 @@ Structured product features are serialized using valid attribute information. Re
 
 Query Class is not used as a mandatory retrieval filter.
 
+### 4.1. Exploratory F7 Follow-up (2026-12-03)
+
+The original S2 design remains F1–F6. F7 is a validation-driven exploratory amendment based on the saved S2 comparison. Adding descriptions improved Strict R-cap@50 in the tested contrasts. Class and hierarchy showed promising point estimates, while the incremental benefit of structured product features remained uncertain.
+
+F7 concatenates product name, description, product class and category hierarchy in that order. It retains existing field serialization, P0, fixed BM25 parameters and validation settings. Compare F7 with F1, F2 and F4, and compare F6-V with F7 and F1. These comparisons are exploratory.
+
+The WANDS authors used a proprietary query classification model during iterative candidate mining to predict a product class and gather items from that class for annotation. F7 treats product class and category hierarchy as available catalog metadata. The supplied query_class is excluded from retrieval. The available documentation does not establish the exact provenance of the product category assignments. Category-aware mining may affect which query–product pairs receive judgments and thereby introduce pooling bias. This is a potential evaluation limitation. The evidence does not establish data leakage. [Chen et al., WANDS, §4.3](https://vprover.floc-conference.org/publications/preprint/j2D4/open#page=9)
+
+### 4.2. S2 Representation Selection (2026-12-03)
+
+S2 representation selection is complete for subsequent sparse development. The four retained representations have provisional roles. Final sparse configuration selection and representation choices for dense retrieval remain open.
+
+| Representation | Role | Strict R-cap@50 | Estimated retriever memory |
+|---|---|---:|---:|
+| F1 | Reference baseline | 0.507601 | 14.71 MiB |
+| F4 | Lightweight candidate | 0.526417 | 16.59 MiB |
+| F7 | Balanced candidate | 0.572093 | 42.84 MiB |
+| F6-V | Best-quality candidate | 0.587637 | 61.40 MiB |
+
+Adding descriptions raised the primary point estimate in the tested contrasts. Class and hierarchy showed promising gains at relatively low incremental cost in F4. The incremental benefit of adding features remains uncertain. Values-only exceeded keys-plus-values on the primary point estimate for F3, F5 and F6, with lower estimated retriever memory in each case.
+
+F7 retains about 97.4% of F6-V's primary point estimate with about 30.2% less estimated retriever memory. The paired F6-V minus F7 difference is 0.015544 (95% group bootstrap CI [−0.010894, 0.047053]). This exploratory interval includes zero and does not establish equivalence. F7's latency comes from one run, and its recorded CPU field differs from the earlier runs. Retain all original results and configurations. [Saved validation analysis](../../notebooks/03_sparse_retrieval.ipynb)
+
 ## 5. Text Preprocessing
 
 ### 5.1. Initial Tokenizer
@@ -189,6 +212,8 @@ Retrieval metrics retain their predefined denominators when fewer than K candida
 | S6 | BM25F |
 | S7 | Final sparse retrieval comparison |
 
+The table preserves the original S-stage definitions. The validation-driven amendment after S2 adds an early Q1 comparison and later Q2–Q4 work from the [cross-stage category-aware search protocol](02_category_aware_search.md). The revised execution order is S1 (complete), S2 including F7 and representation selection (complete), Q1 (next), S3, S4, S5–S6, Q2–Q4, then S7. Use the corresponding Q0 settings as references for Q1. Early validation evidence may inform later experiments.
+
 Promising configurations are retained throughout the experimental sequence to avoid premature exclusion based on small metric differences.
 
 Final sparse retrieval comparison includes effectiveness, computational efficiency, judgment coverage, oracle ranking potential, and query-level error analysis.
@@ -226,3 +251,5 @@ Each experiment retains:
 Detailed implementation decisions and protocol amendments are documented during development.
 
 Sparse retrieval configurations are subsequently considered for global retrieval shortlisting according to the general Experimental Protocol.
+
+The former category-aware research notes are now developed in the [cross-stage protocol](02_category_aware_search.md). The CAT-01–CAT-06 identifiers are retained in the [experiment backlog](../experiment_backlog.md#4-query-understanding-and-category-aware-search).

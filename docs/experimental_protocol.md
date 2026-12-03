@@ -23,7 +23,7 @@ Generalization to previously unseen products is outside the scope of the primary
 
 At inference time, the system receives a natural-language query and has access to product metadata, including names, descriptions, features, product classes, and category hierarchies.
 
-Query Class is treated as an optional upstream prediction rather than ground-truth intent information. Its contribution may be evaluated separately.
+The category-assisted setting treats the supplied WANDS query class as an optional upstream prediction. The query-only setting uses raw query text and catalog metadata. Report the two settings separately. [Query Understanding and Category-aware Search](experiments/02_category_aware_search.md#2-evaluation-settings)
 
 Relevance judgments are used exclusively for supervised training, model selection, and offline evaluation, subject to the corresponding data split.
 
@@ -696,6 +696,8 @@ Preprocessing experiments account for numerical expressions, measurement units, 
 
 Additional lexical methods, including TF-IDF, BM25L, and BM25+, may be evaluated if justified by baseline results.
 
+The E1 identifiers above describe the original scope. The execution order is specified in §7.10 and the sparse protocol.
+
 ### 7.3. Pretrained Dense Retrieval
 
 Dense retrieval experiments investigate the effectiveness of pretrained bi-encoders without supervised adaptation to WANDS.
@@ -830,6 +832,7 @@ A dedicated product-holdout evaluation may be conducted as an optional extension
 The primary experimental scope includes:
 
 - Standard and field-aware BM25 retrieval.
+- Query understanding and category-aware search across sparse, dense, hybrid and reranking stages.
 - Pretrained and supervised dense retrieval.
 - Negative sampling and hard negative mining.
 - Training data scaling.
@@ -848,6 +851,12 @@ Detailed model configurations, preprocessing rules, training objectives, hyperpa
 Local CPU resources are used for development and suitable retrieval experiments. External GPU resources may be used for neural model training, embedding generation, and computationally intensive inference.
 
 Hardware-dependent measurements are interpreted according to the computational evaluation protocol.
+
+#### Validation-driven execution amendment (2026-12-03)
+
+The original sparse scope and E1 experiment identifiers remain in §7.2. After reviewing S2, the project adds [Query Understanding and Category-aware Search](experiments/02_category_aware_search.md) as a core cross-stage direction. Descriptions consistently improved the tested sparse contrasts, and catalog categories showed promising effects. An early controlled Q1 comparison will test whether a supplied query-side category adds value beyond catalog fields. These validation-driven changes were introduced after S2. They preserve the relevance definitions, evaluation criteria and held-out restrictions.
+
+Initial execution order: S1 (complete), S2 including F7 and sparse representation selection (complete), Q1 (next, against corresponding Q0 settings), S3 preprocessing, S4 standard BM25 tuning, S5–S6 field-aware BM25 and BM25F, Q2–Q4 advanced category-aware experiments, then S7 final sparse retrieval comparison. Q1 may inform later development. Category prediction and class compatibility remain conceptually independent of individual models. The corresponding dense, hybrid and reranking applications are planned research directions. [Sparse protocol](experiments/01_sparse_retrieval.md#9-experimental-sequence)
 
 ## 8. Model Selection
 

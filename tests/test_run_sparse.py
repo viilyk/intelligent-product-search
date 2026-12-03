@@ -24,7 +24,7 @@ def runner():
     "change,message",
     [
         ({"method": "dense"}, "Unsupported retrieval method"),
-        ({"representation": {"id": "F7", "fields": ["product_name"]}}, "Unsupported product"),
+        ({"representation": {"id": "F8", "fields": ["product_name"]}}, "Unsupported product"),
         ({"preprocessing": {"id": "P1"}}, "Unsupported preprocessing"),
         ({"evaluation": {"split": "test"}}, "Only validation"),
         ({"config_id": "../outside"}, "Invalid configuration ID"),
@@ -43,7 +43,7 @@ def test_load_config_rejects_unsupported_modes(runner, tmp_path, change, message
     [
         ("f2", "F2", None), ("f3_kv", "F3", True), ("f3_v", "F3", False),
         ("f4", "F4", None), ("f5_kv", "F5", True), ("f5_v", "F5", False),
-        ("f6_kv", "F6", True), ("f6_v", "F6", False),
+        ("f6_kv", "F6", True), ("f6_v", "F6", False), ("f7", "F7", None),
     ],
 )
 def test_s2_configs_preserve_s1_parameters(runner, suffix, rep_id, feature_keys):
@@ -95,6 +95,7 @@ def test_load_config_rejects_inconsistent_representation(runner, tmp_path, repre
         ("s1_bm25_baseline", 1, False),
         ("s2_bm25_f6_kv", 8, True),
         ("s2_bm25_f6_v", 7, False),
+        ("s2_bm25_f7", 6, False),
     ],
 )
 def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(

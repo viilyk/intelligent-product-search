@@ -32,6 +32,7 @@ FEATURE_TEXT = " Color : Blue |invalid|: empty key|blank:  |Color: navy: matte|C
             "F6", (NAME, DESCRIPTION, FEATURES, CLASS, HIERARCHY),
             "Desk Small Finish Gloss Writing Office Furniture Desks",
         ),
+        ("F7", (NAME, DESCRIPTION, CLASS, HIERARCHY), "Desk Small Writing Office Furniture Desks"),
     ],
 )
 def test_prescribed_representations_preserve_field_order(rep_id, fields, expected):

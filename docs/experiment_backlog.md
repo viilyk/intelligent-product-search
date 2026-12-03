@@ -54,6 +54,19 @@ Experiments already specified in the active protocol retain their original statu
 | EFF-02 | Inference batch size | Improve throughput under CPU and memory constraints | Dense, reranking |
 | EFF-03 | Model quantization | Reduce inference cost and memory consumption with acceptable quality degradation | Dense, reranking |
 
+## 4. Query Understanding and Category-aware Search
+
+The [active protocol](experiments/02_category_aware_search.md) defines the core Q0–Q4 experiments. The former sparse CAT notes are retained here as optional methodological extensions. Use train-only evidence for learned class signals and validation for comparison.
+
+| ID | Open research idea |
+|---|---|
+| CAT-01 | Compare judgment-, query- and query-group-balanced compatibility estimates. Examine sensitivity to a small number of heavily judged queries and report support in distinct training groups. |
+| CAT-02 | Compare global, class-specific and hierarchy-level priors for rarely judged or unseen pairs. Check whether backoff across catalog hierarchy levels improves coverage while preserving distinctions among nearby classes. |
+| CAT-03 | Compare lexical and embedding similarities on class pairs absent from training judgments. Inspect errors where similar labels conceal incompatible product types. |
+| CAT-04 | Combine directional, judgment-based estimates with semantic similarity. Compare a semantic prior with support-dependent score blending and document behavior for unseen pairs. |
+| CAT-05 | Study top-k practical class predictions, confidence and abstention. Compare downstream quality and latency with raw-query fallback and the supplied WANDS prediction as separate conditions. |
+| CAT-06 | On fixed candidate pools, compare category-augmented cross-encoder inputs with explicit compatibility features. Use group-aware out-of-fold features in training and measure the incremental online cost. |
+
 ## Experiment Selection Policy
 
 Optional experiments should be prioritized when they:

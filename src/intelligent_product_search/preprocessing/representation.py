@@ -30,6 +30,12 @@ REPRESENTATION_FIELDS = {
         "product_class",
         "category hierarchy",
     ),
+    "F7": (
+        "product_name",
+        "product_description",
+        "product_class",
+        "category hierarchy",
+    ),
 }
 
 SUPPORTED_FIELDS = frozenset(REPRESENTATION_FIELDS["F6"])

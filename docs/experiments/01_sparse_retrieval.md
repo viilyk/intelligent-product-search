@@ -168,7 +168,11 @@ The earlier plan called for individual P1–P4 runs on F6-V Q0 followed by combi
 | `s3_bm25_f6_v_p5a` | Split | Preserve | Disabled | Protected Porter |
 | `s3_bm25_f6_v_p5b` | Split | Preserve | Conservative | Protected Porter |
 
-Both retain the existing F6-V Q0 BM25 and validation settings. Compare them with standalone P2 and the saved controls to assess whether combining transformations improves quality or efficiency. After reviewing the results, select a promising preprocessing configuration to check on F4 and F7. Standalone P2 remains a candidate if the combinations offer no meaningful quality–resource improvement. That decision precedes creation of any transfer configs. Use this reduced P5 comparison to establish provisional sparse baselines.
+Both retained the existing F6-V Q0 BM25 and validation settings. The completed comparison used standalone P2 and the saved controls.
+
+**Provisional transfer decision.** Use P5b on F4 and F7. On F6-V, P5b had the highest observed Strict R-cap@50 (0.642985), with 3.23% fewer postings and 6.13% lower estimated retriever memory than P2. The paired P5b minus P2 gain was +0.009911 (exploratory 95% CI [−0.000884, 0.026114]). P5a had slightly higher full and pool-oracle NDCG point estimates. Keep P5a and standalone P2 as historical alternatives. Timing measurements come from single runs, historical P0 timing excludes query construction, and cache state can affect timing. Memory estimates exclude the stemming cache.
+
+The pending configurations are [F4 P5b](../../configs/sparse/s3_bm25_f4_p5b.json) and [F7 P5b](../../configs/sparse/s3_bm25_f7_p5b.json). Compare each with its existing S2 Q0 control on validation. The F6-V results motivate the transfer check. Transferability and final preprocessing selection remain open. Complete the current sparse stage after analyzing both transfers and selecting provisional sparse baselines.
 
 ## 6. BM25 Variants
 

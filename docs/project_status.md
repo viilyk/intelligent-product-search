@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-03  
-**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 P1 validation execution and analysis are complete. P2 protected Porter stemming validation and analysis are complete. P3 conservative stop-word removal validation and analysis are complete. Reduced P5 is prepared and unexecuted. P4 numeric and unit normalization is deferred.
+**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 P1 validation execution and analysis are complete. P2 protected Porter stemming validation and analysis are complete. P3 conservative stop-word removal validation and analysis are complete. Reduced P5a/P5b execution and analysis are complete. P5b is selected provisionally and both F4/F7 transfer configurations are prepared. The runs and analysis remain pending. P4 numeric and unit normalization is deferred.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -132,11 +132,15 @@ The [P3 notebook analysis](../notebooks/03_sparse_retrieval.ipynb#p3--conservati
 
 Mean document length fell 4.89%, vocabulary fell by 27 terms, postings fell 4.00% and estimated retriever memory fell 2.03%. P3 recorded commit `8d5ebe85b385f029b35865bc01a78203de5486c2` with `dirty=true`. Recorded OS, hardware, software and thread environment settings matched the comparison runs. Historical P0 timing excludes query construction, latency comes from single runs, and P2 memory excludes its global stemming cache. Retain P3 as a lower-priority P5 candidate for efficiency. Final preprocessing selection remains open.
 
-## Reduced P5 preparation
+## Reduced P5 combined preprocessing
 
-The [reduced P5 plan](experiments/01_sparse_retrieval.md#56-s3-execution-strategy) compares two F6-V Q0 configurations at the existing BM25 and validation settings. `s3_bm25_f6_v_p5a` combines ASCII hyphen splitting with protected Porter stemming. `s3_bm25_f6_v_p5b` adds conservative stopword removal before stemming. Both preserve slash compounds. The existing loader and tokenizer validate both configurations. WANDS P5 runs and transfer configurations remain pending.
+The [reduced P5 plan](experiments/01_sparse_retrieval.md#56-s3-execution-strategy) compares two F6-V Q0 configurations at the existing BM25 and validation settings. `s3_bm25_f6_v_p5a` combines ASCII hyphen splitting with protected Porter stemming. `s3_bm25_f6_v_p5b` adds conservative stopword removal before stemming. Both preserve slash compounds. The existing loader and tokenizer validate both configurations. Both WANDS validation runs and the [P5 notebook analysis](../notebooks/03_sparse_retrieval.ipynb#p5--combined-preprocessing) are complete. The [F4 P5b](../configs/sparse/s3_bm25_f4_p5b.json) and [F7 P5b](../configs/sparse/s3_bm25_f7_p5b.json) transfer configurations passed the existing loader. Both copy the F6-V P5b preprocessing block exactly and preserve their S2 Q0 representation, BM25 and validation settings. The transfer runs remain pending.
 
-Use the saved P2 reference to assess whether either combination improves the quality–resource trade-off. After reviewing P5 results, select a promising preprocessing configuration to check on F4 and F7. Retain standalone P2 as a candidate if the combinations offer no meaningful improvement.
+P5a and P5b matched P0 and P2 on saved input fingerprints, catalog counts, validation query IDs, group IDs and metric eligibility. Recorded OS, hardware, software and thread environment settings matched. Both P5 runs recorded commit `59d9438ebb0dacaf016a648582af1b81bbb33341` with `dirty=true`.
+
+Strict R-cap@50 was 0.633075 for P2, 0.642508 for P5a and 0.642985 for P5b. The exploratory paired differences were +0.009433 for P5a minus P2 (95% CI [−0.001121, 0.025632]), +0.000477 for P5b minus P5a ([−0.001513, 0.002434]), and +0.009911 for P5b minus P2 ([−0.000884, 0.026114]). None of these intervals establishes equivalence. P5a had slightly higher full and pool-oracle NDCG point estimates than P5b.
+
+Selected **P5b** as the shared provisional F4/F7 transfer configuration. Relative to P2, it has 3.23% fewer postings and 6.13% lower estimated retriever memory, with a higher primary point estimate. P5a and P2 are retained as historical alternatives. Historical timing scopes differ, timings are single-run observations, and memory estimates omit the stemming cache. Transferability and final preprocessing selection remain open.
 
 ## Protocol discrepancies and technical debt
 
@@ -155,8 +159,8 @@ Use the saved P2 reference to assess whether either combination improves the qua
 
 S1, S2 including F7, Q1 and P1–P3 are complete. The [pipeline-first amendment](experimental_protocol.md#710-experimental-scope-and-execution) prioritizes a complete search system and measures the marginal contribution of sparse optimization to end-to-end results.
 
-1. Complete reduced P5 and the targeted F4/F7 transfer check.
-2. Establish provisional sparse baselines.
+1. Complete the targeted F4/F7 transfer check using provisional P5b. The reduced F6-V comparisons are complete.
+2. Select provisional sparse baselines after transfer analysis to complete the current sparse stage.
 3. Develop pretrained dense retrieval, then perform domain adaptation.
 4. Develop hybrid retrieval.
 5. Develop reranking on controlled candidate pools with no-reranking references.

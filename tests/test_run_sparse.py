@@ -25,7 +25,7 @@ def runner():
     [
         ({"method": "dense"}, "Unsupported retrieval method"),
         ({"representation": {"id": "F8", "fields": ["product_name"]}}, "Unsupported product"),
-        ({"preprocessing": {"id": "P1", "stemming": True}}, "Unsupported preprocessing options"),
+        ({"preprocessing": {"id": "P2", "stemming": True}}, "stemming must be a mapping"),
         ({"evaluation": {"split": "test"}}, "Only validation"),
         ({"config_id": "../outside"}, "Invalid configuration ID"),
     ],
@@ -131,6 +131,7 @@ def test_load_config_rejects_invalid_query_representation(runner, tmp_path, sett
         ("explicit_original", 6, "garden", False),
         ("q1_bm25_f7", 6, "  garden  ", True),
         ("q1_bm25_f7", 6, pd.NA, False),
+        ("s3_bm25_f6_v_p2", 7, None, False),
     ],
 )
 def test_sparse_cli_writes_consistent_artifacts_for_full_catalog(
@@ -363,24 +364,36 @@ def test_p1_configs_change_only_identifiers_and_preprocessing(runner, suffix, hy
     }
 
 
+def test_p2_config_changes_only_identifiers_and_preprocessing(runner):
+    baseline = runner["load_config"](S1_CONFIG.with_name("s2_bm25_f6_v.json"))
+    path = S1_CONFIG.with_name("s3_bm25_f6_v_p2.json")
+    assert runner["load_config"](path) == baseline | {
+        "config_id": path.stem,
+        "experiment_id": "S3",
+        "preprocessing": {"id": "P2", "stemming": {"method": "porter"}},
+    }
+
+
 @pytest.mark.parametrize(
-    "stem, expected",
+    "stem, names, query_text, expected",
     [
-        ("s2_bm25_f6_v", [[], []]),
-        ("s3_bm25_f6_v_p1d", [[10], [20]]),
+        ("s2_bm25_f6_v", ["Desk-chair", "Oak"], ["Chair", "Oak/table"], [[], []]),
+        ("s3_bm25_f6_v_p1d", ["Desk-chair", "Oak"], ["Chair", "Oak/table"], [[10], [20]]),
+        ("s2_bm25_f6_v", ["Chairs", "Fold"], ["Chair", "Folding"], [[], []]),
+        ("s3_bm25_f6_v_p2", ["Chairs", "Fold"], ["Chair", "Folding"], [[10], [20]]),
     ],
 )
 def test_pipeline_uses_configured_tokenizer_on_documents_queries_and_timed_search(
-    runner, monkeypatch, tmp_path, stem, expected,
+    runner, monkeypatch, tmp_path, stem, names, query_text, expected,
 ):
     products = pd.DataFrame({
-        "product_id": [10, 20], "product_name": ["Desk-chair", "Oak"],
+        "product_id": [10, 20], "product_name": names,
         "product_description": [None, None], "product_features": [None, None],
         "product_class": [None, None], "category hierarchy": [None, None],
     })
     queries = pd.DataFrame({
         "query_id": [1, 2], "query_group_id": [1, 2], "split": ["validation"] * 2,
-        "query": ["Chair", "Oak/table"],
+        "query": query_text,
     })
     labels = pd.DataFrame({
         "query_id": [1, 2], "product_id": [10, 20], "label": ["Exact", "Exact"],

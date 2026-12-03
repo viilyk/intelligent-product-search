@@ -145,6 +145,16 @@ P0 remains unchanged. P1 acts on normalized P0 tokens and matches only complete 
 
 The rule is syntactic, so alphabetic technical terms can match. P1 leaves typographic punctuation, apostrophes, periods and other internal separators for separate investigations. Numeric boundary information such as a removed leading decimal point, sign or unit mark can still be lost in P0. Recovery is deferred to P4. Compare the four variants on validation before selecting any preprocessing configuration.
 
+### 5.4. P2 Protected Porter Stemming
+
+Use F6-V Q0 with the existing validation, catalog, BM25 and evaluation settings. P2 applies NLTK 3.10.4 Porter stemming in `ORIGINAL_ALGORITHM` mode after P0. If combined with P1 later, split compounds before stemming the resulting tokens. The EDA retained-term list protects negation and constraint words, number words and units. Stem only ASCII alphabetic tokens outside that list. Preserve token count, order and repetitions. Numbers, mixed identifiers and punctuation-bearing tokens reaching the stemming stage are preserved. Purely alphabetic brands and identifiers may still change. P0 boundary changes remain for P4.
+
+The production stemmer requires no NLTK language resource downloads. It may yield different stems from the SQLite FTS5 Porter sensitivity check in EDA, which also used a different tokenization context. The process-global LRU holds up to 65,536 token entries. Indexing and warm-up can populate it before timed retrieval. Cache state affects build and query timing, and current retriever memory estimates exclude the cache.
+
+### 5.5. S3 Execution Strategy
+
+Evaluate individual P1–P4 transformations on F6-V Q0. Retain P1a and P1b as provisional P5 candidates and compare promising combinations in P5. Evaluate transfer to F4 and F7 during P5. Use validation evidence of practical quality or efficiency gains to justify any further sparse preprocessing experiments.
+
 ## 6. BM25 Variants
 
 Three primary scoring approaches are evaluated.

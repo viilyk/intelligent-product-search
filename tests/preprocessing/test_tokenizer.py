@@ -76,7 +76,7 @@ def test_configured_tokenizers_are_independent():
         ({}, "Invalid preprocessing ID"),
         ({"id": 1}, "Invalid preprocessing ID"),
         ({"id": " \t"}, "Invalid preprocessing ID"),
-        ({"id": "P1", "stemming": True}, "Unsupported preprocessing options"),
+        ({"id": "P1", "lemmatization": True}, "Unsupported preprocessing options"),
         ({"id": "P1", "compound_splitting": None}, "compound_splitting must be a mapping"),
         ({"id": "P1", "compound_splitting": {"period": "split"}}, "Unsupported compound splitting"),
         ({"id": "P1", "compound_splitting": {"hyphen": "other"}}, "Unsupported hyphen mode"),
@@ -87,3 +87,36 @@ def test_configured_tokenizers_are_independent():
 def test_factory_rejects_malformed_preprocessing_config(config, message):
     with pytest.raises(ValueError, match=message):
         build_tokenizer(config)
+
+
+def test_p2_factory_enables_protected_porter_stemming_after_p0():
+    p2 = build_tokenizer({"id": "P2", "stemming": {"method": "porter"}})
+    assert p2("«Chairs!» CHAIRS only 12.5-in E26 CaféS") == [
+        "chair", "chair", "only", "12.5-in", "e26", "cafés",
+    ]
+
+
+def test_factory_splits_before_stemming_components():
+    options = {"compound_splitting": {"hyphen": "preserve_and_split", "slash": "split"}}
+    p1 = build_tokenizer({"id": "P1", **options})
+    combined = build_tokenizer({"id": "combined", **options, "stemming": {"method": "porter"}})
+    text = "CHAIRS-TABLES! only/chairs 24-inch"
+    assert p1(text) == ["chairs-tables", "chairs", "tables", "only", "chairs", "24-inch"]
+    assert combined(text) == ["chairs-tables", "chair", "tabl", "only", "chair", "24-inch"]
+
+
+@pytest.mark.parametrize(
+    "stemming, message",
+    [
+        (None, "stemming must be a mapping"),
+        ("porter", "stemming must be a mapping"),
+        ({}, "Invalid stemming configuration"),
+        ({"method": "porter", "mode": "nltk"}, "Invalid stemming configuration"),
+        ({"method": "snowball"}, "Unsupported stemming method"),
+        ({"method": 1}, "Unsupported stemming method"),
+        ({"method": ["porter"]}, "Unsupported stemming method"),
+    ],
+)
+def test_factory_rejects_invalid_stemming_config(stemming, message):
+    with pytest.raises(ValueError, match=message):
+        build_tokenizer({"id": "P2", "stemming": stemming})

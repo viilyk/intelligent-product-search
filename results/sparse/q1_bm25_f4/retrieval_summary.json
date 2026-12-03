@@ -1,0 +1,16 @@
+{
+    "n_queries": 96,
+    "n_empty_results": 0,
+    "min_candidates": 147,
+    "max_candidates": 500,
+    "mean_candidates": 486.6041666666667,
+    "median_candidates": 500.0,
+    "n_queries_below_k": {
+        "10": 0,
+        "20": 0,
+        "50": 0,
+        "100": 0,
+        "200": 1,
+        "500": 7
+    }
+}

@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-03  
-**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 is prepared and unexecuted.
+**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 preprocessing is next.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -16,7 +16,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Sparse runner and representation | Ordered F1–F7 serialization and all nine S2 configurations are tested. Synthetic S1, S2 F6 KV/V and F7 CLI runs cover selected fields, full-catalog indexing, short and empty results, the nine artifact schemas and overwrite protection. |
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
-| Further experiments | Q1–Q4, S3–S7, dense and hybrid retrieval, trained rerankers and pipeline selection remain planned. Index persistence and advanced sparse pruning are deferred. |
+| Further experiments | Q2–Q4, S3–S7, dense and hybrid retrieval, trained rerankers and pipeline selection remain planned. Index persistence and advanced sparse pruning are deferred. |
 
 The full pytest suite passed **455 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 53 preprocessing, 113 retrieval, 41 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
@@ -72,13 +72,23 @@ S2 representation selection is complete for sparse development. Retain **F1** as
 
 An S1 regression run using the current runner wrote to a temporary directory. Predictions, per-query metrics, aggregates and retrieval summary matched the canonical artifacts byte for byte. Dataset metadata matched, including all fingerprints and index statistics. The temporary output was removed, and canonical artifact hashes were unchanged. Timing and environment records were outside the equality check.
 
-## Q1 preparation
+## Q1 category query expansion
 
 The Q1 configurations `q1_bm25_f4`, `q1_bm25_f7` and `q1_bm25_f6_v` match their saved S2 configurations except for the configuration and experiment IDs and the added `query_representation.method = category_expansion`. Synthetic tests cover configured methods, missing-class fallback, candidate changes, exact scores when expansion adds no new P0 terms, and the shared retrieval and benchmark path. Legacy configs default to `original` without modifying the configuration.
 
-A temporary WANDS Q0 run of canonical S1 reproduced predictions, per-query and aggregate metrics, retrieval summary, dataset metadata and saved configuration byte for byte. The temporary artifacts were removed. Full WANDS Q1 runs remain pending.
+A temporary WANDS Q0 run of canonical S1 reproduced predictions, per-query and aggregate metrics, retrieval summary, dataset metadata and saved configuration byte for byte. The temporary artifacts were removed. All three WANDS Q1 validation runs and the [Q1 notebook analysis](../notebooks/03_sparse_retrieval.ipynb#q1-category-query-expansion) are complete. Each pair matched on saved fingerprints, index statistics, validation queries, groups and metric eligibility.
 
-Current latency includes query representation construction inside `search_query`. Historical S1–S2 timings lacked this component, so direct latency comparisons require caution. Q1 timing excludes upstream prediction of the supplied WANDS class.
+| Representation | Q0 Strict R-cap@50 | Q1 Strict R-cap@50 | Q1 − Q0 | 95% paired group bootstrap CI |
+|---|---:|---:|---:|---|
+| F4 | 0.526417 | 0.585970 | +0.059552 | [0.006873, 0.112852] |
+| F7 | 0.572093 | 0.598085 | +0.025993 | [−0.025203, 0.075601] |
+| F6-V | 0.587637 | 0.623240 | +0.035603 | [−0.004925, 0.076605] |
+
+Of 96 validation queries, 95 had a nonblank class and 90 gained new P0 terms. All six queries without new terms matched exactly on saved predictions, scores and ranks in every pair. Among 76 Strict-eligible queries, 12–18 worsened per representation. The 3–4-token group had the largest mean gain for each representation, and the 5+ group declined in all three. These are exploratory subgroup results. Keep Q1 available as a category-assisted comparison while leaving final configuration selection and Q2 weighting decisions open.
+
+Q0 records commit `4d3a7aa512cabf0b68a8bfc12e2c604284023c42` with `dirty=true` for all three pairs. Q1 records `6b92336b3bb616dd27d5e9ee26034bc11e3d2290`, clean for F4 and dirty for F7 and F6-V. The flags do not identify the historical working-tree changes.
+
+Current latency includes query representation construction inside `search_query`. Historical S1–S2 timings lacked this component, so direct latency comparisons require caution. Q1 timing excludes upstream prediction of the supplied WANDS class. F7 also has differing CPU model strings across the two recordings. Single-run differences do not isolate expansion cost.
 
 ## Protocol discrepancies and technical debt
 
@@ -97,8 +107,8 @@ Current latency includes query representation construction inside `search_query`
 
 S1 and S2 are complete, including F7 and sparse representation selection. The validation-driven execution order is:
 
-1. **Q1 next.** Compare supplied-class BM25 expansion with the corresponding Q0 settings on F4, F7 and F6-V. Keep the two evaluation settings separate.
-2. **S3, S4 and S5–S6.** Evaluate preprocessing, tune standard BM25, then investigate weighted field BM25 and BM25F. Use S2 evidence to inform the field weight search.
+1. **S3 next.** Evaluate preprocessing. Keep query-only and category-assisted evidence separate.
+2. **S4 and S5–S6.** Tune standard BM25, then investigate weighted field BM25 and BM25F. Use S2 evidence to inform the field weight search.
 3. **Q2–Q4, then S7.** Investigate weighted expansion and explicit and learned compatibility. Complete train-only coverage analysis before designing Q4. Compare retained sparse configurations on effectiveness, efficiency, judgment coverage and oracle potential in S7.
 4. **Develop dense, hybrid and reranking stages.** Use exact pretrained dense retrieval as the initial reference before supervised adaptation. Define supervision and negative sampling before training, including treatment of unjudged pairs. A selected supervised model is needed for training-data scaling, and ESCI transfer requires a dedicated mapping and budget. Hybrid fusion requires sparse and dense candidates. Global shortlisting and fixed pools precede controlled reranker comparisons, with a no-reranking reference for each shortlisted retriever.
 5. **Select, lock and evaluate final pipelines.** Full benchmarking and validation comparisons precede best-quality and CPU-efficiency selection under the existing quality tolerance. Freeze configurations, training schedules and confirmatory hypotheses before supervised refitting on train plus validation and held-out evaluation. Robustness and catalog evolution diagnostics, demonstration and final report remain future work.

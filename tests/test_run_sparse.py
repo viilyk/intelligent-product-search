@@ -374,6 +374,16 @@ def test_p2_config_changes_only_identifiers_and_preprocessing(runner):
     }
 
 
+def test_p3_config_changes_only_identifiers_and_preprocessing(runner):
+    baseline = runner["load_config"](S1_CONFIG.with_name("s2_bm25_f6_v.json"))
+    path = S1_CONFIG.with_name("s3_bm25_f6_v_p3.json")
+    assert runner["load_config"](path) == baseline | {
+        "config_id": path.stem,
+        "experiment_id": "S3",
+        "preprocessing": {"id": "P3", "stopword_removal": {"method": "conservative"}},
+    }
+
+
 @pytest.mark.parametrize(
     "stem, names, query_text, expected",
     [
@@ -381,6 +391,7 @@ def test_p2_config_changes_only_identifiers_and_preprocessing(runner):
         ("s3_bm25_f6_v_p1d", ["Desk-chair", "Oak"], ["Chair", "Oak/table"], [[10], [20]]),
         ("s2_bm25_f6_v", ["Chairs", "Fold"], ["Chair", "Folding"], [[], []]),
         ("s3_bm25_f6_v_p2", ["Chairs", "Fold"], ["Chair", "Folding"], [[10], [20]]),
+        ("s3_bm25_f6_v_p3", ["the Oak Oak", "the is"], ["the oak", "the is"], [[10], []]),
     ],
 )
 def test_pipeline_uses_configured_tokenizer_on_documents_queries_and_timed_search(
@@ -426,3 +437,14 @@ def test_pipeline_uses_configured_tokenizer_on_documents_queries_and_timed_searc
             np.testing.assert_array_equal(scores, search_results[q][0][1])
     latency = pd.read_csv(output / "latency.csv")
     assert latency.groupby("query_id").size().to_dict() == {1: 5, 2: 5}
+    if stem == "s3_bm25_f6_v_p3":
+        index = json.loads((output / "dataset.json").read_text())["index"]
+        assert index == {"n_docs": 2, "vocabulary_size": 1, "avg_doc_length": 1, "n_postings": 1}
+        records = pd.read_csv(output / "query_metrics.csv")
+        empty_query_recall = records.loc[
+            records["query_id"].eq(2) & records["metric"].eq("strict_recall")
+        ]
+        assert len(empty_query_recall) == 6
+        assert empty_query_recall["eligible"].all() and empty_query_recall["value"].eq(0).all()
+        summary = json.loads((output / "retrieval_summary.json").read_text())
+        assert summary["n_queries"] == 2 and summary["n_empty_results"] == 1

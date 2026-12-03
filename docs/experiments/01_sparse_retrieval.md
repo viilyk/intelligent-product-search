@@ -151,9 +151,17 @@ Use F6-V Q0 with the existing validation, catalog, BM25 and evaluation settings.
 
 The production stemmer requires no NLTK language resource downloads. It may yield different stems from the SQLite FTS5 Porter sensitivity check in EDA, which also used a different tokenization context. The process-global LRU holds up to 65,536 token entries. Indexing and warm-up can populate it before timed retrieval. Cache state affects build and query timing, and current retriever memory estimates exclude the cache.
 
-### 5.5. S3 Execution Strategy
+### 5.5. P3 Conservative Stop-word Removal
 
-Evaluate individual P1–P4 transformations on F6-V Q0. Retain P1a and P1b as provisional P5 candidates and compare promising combinations in P5. Evaluate transfer to F4 and F7 during P5. Use validation evidence of practical quality or efficiency gains to justify any further sparse preprocessing experiments.
+Use `s3_bm25_f6_v_p3` on F6-V Q0 with the existing validation, catalog, BM25 and evaluation settings. Enable `stopword_removal: {"method": "conservative"}`. Keep compound splitting and stemming disabled for this independent experiment.
+
+The list is a heuristic drawn from selected articles, pronouns, possessives and forms of “be.” Subtract all `PROTECTED_TERMS`, including `a` and `am`, to leave 27 removable tokens. Preserve negations, numbers, units, conjunctions and relational prepositions. Filtering keeps the order and repetitions of retained tokens. An empty token list remains empty without fallback. Documents remain in the catalog and queries remain subject to the existing eligibility rules. Alphabetic catalog identifiers that match a removable token can be filtered.
+
+For combinations, the order is P0, optional compound splitting, optional stop-word removal and optional stemming. The measured latency path uses the same tokenizer as retrieval.
+
+### 5.6. S3 Execution Strategy
+
+Evaluate individual P1–P4 transformations on F6-V Q0. Retain P1a, P1b and P2 as provisional P5 candidates and compare promising combinations in P5. Evaluate transfer to F4 and F7 during P5. Use validation evidence of practical quality or efficiency gains to justify any further sparse preprocessing experiments.
 
 ## 6. BM25 Variants
 

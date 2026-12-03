@@ -2,6 +2,8 @@ import unicodedata
 
 from collections.abc import Callable, Mapping
 
+from .stopwords import remove_stopwords
+
 from .compounds import (
     SUPPORTED_COMPOUND_MODES,
     split_compounds,
@@ -57,6 +59,7 @@ def build_tokenizer(
         "id",
         "compound_splitting",
         "stemming",
+        "stopword_removal",
     }
 
     unknown_keys = set(config) - supported_keys
@@ -108,8 +111,23 @@ def build_tokenizer(
         if stemming_config["method"] != "porter":
             raise ValueError("Unsupported stemming method.")
 
+    # Stop-word removal
+    use_stopwords = "stopword_removal" in config
+
+    if use_stopwords:
+        stopword_config = config["stopword_removal"]
+
+        if not isinstance(stopword_config, Mapping):
+            raise ValueError("stopword_removal must be a mapping.")
+
+        if set(stopword_config) != {"method"}:
+            raise ValueError("Invalid stopword removal configuration.")
+
+        if stopword_config["method"] != "conservative":
+            raise ValueError("Unsupported stopword removal method.")
+
     # Preserve the original P0 path
-    if not use_compounds and not use_stemming:
+    if not use_compounds and not use_stemming and not use_stopwords:
         return tokenize
 
     def configured_tokenizer(text: str) -> list[str]:
@@ -122,9 +140,13 @@ def build_tokenizer(
                 slash=slash,
             )
 
+        if use_stopwords:
+            tokens = remove_stopwords(tokens)
+
         if use_stemming:
             tokens = stem_tokens(tokens)
 
         return tokens
 
     return configured_tokenizer
+

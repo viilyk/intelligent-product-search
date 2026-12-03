@@ -120,3 +120,45 @@ def test_factory_splits_before_stemming_components():
 def test_factory_rejects_invalid_stemming_config(stemming, message):
     with pytest.raises(ValueError, match=message):
         build_tokenizer({"id": "P2", "stemming": stemming})
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("«THE!» chairs chairs are without arms", ["chairs", "chairs", "without", "arms"]),
+        ("", []),
+        ("The an is, were!", []),
+    ],
+)
+def test_p3_filters_after_p0_without_stemming_or_fallback(text, expected):
+    config = {"id": "P3", "stopword_removal": {"method": "conservative"}}
+    assert build_tokenizer(config)(text) == expected
+
+
+def test_combined_tokenizer_splits_then_filters_then_stems():
+    config = {
+        "id": "combined",
+        "compound_splitting": {"hyphen": "split", "slash": "split"},
+        "stopword_removal": {"method": "conservative"},
+        "stemming": {"method": "porter"},
+    }
+    # "was" is exposed by compound splitting and would stem to "wa" before filtering.
+    assert build_tokenizer(config)("«WAS-Chairs!» the/Tables only") == [
+        "chair", "tabl", "only",
+    ]
+
+
+@pytest.mark.parametrize(
+    "stopword_config, message",
+    [
+        (None, "stopword_removal must be a mapping"),
+        ("conservative", "stopword_removal must be a mapping"),
+        ({}, "Invalid stopword removal configuration"),
+        ({"method": "conservative", "extra": True}, "Invalid stopword removal configuration"),
+        ({"method": "english"}, "Unsupported stopword removal method"),
+        ({"method": ["conservative"]}, "Unsupported stopword removal method"),
+    ],
+)
+def test_factory_rejects_invalid_stopword_config(stopword_config, message):
+    with pytest.raises(ValueError, match=message):
+        build_tokenizer({"id": "P3", "stopword_removal": stopword_config})

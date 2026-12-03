@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-03  
-**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 P1 validation execution and analysis are complete. P2 protected Porter stemming is prepared for validation and remains unexecuted.
+**Current stage:** S1 validation artifacts and WANDS split consistency verified. Evaluation, sparse runner and lightweight benchmarking regression tests are in place. S1 retrieval reproducibility is verified. S1 error analysis is available in the sparse notebook. The eight original S2 validation runs and the exploratory F7 follow-up are complete and compared in the sparse notebook. S2 sparse representation selection is complete. Q1 validation execution and analysis are complete. S3 P1 validation execution and analysis are complete. P2 protected Porter stemming validation and analysis are complete. P3 conservative stop-word removal is prepared for validation and remains unexecuted.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -18,7 +18,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
 | Further experiments | Q2–Q4, S3–S7, dense and hybrid retrieval, trained rerankers and pipeline selection remain planned. Index persistence and advanced sparse pruning are deferred. |
 
-The full pytest suite passed **509 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 96 preprocessing, 113 retrieval, 52 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
+The full pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
 ## Development installation
 
@@ -110,13 +110,23 @@ The exploratory gains concentrate in a small set of validation queries. None of 
 
 P0 recorded commit `4d3a7aa512cabf0b68a8bfc12e2c604284023c42` with `dirty=true`. P1 recorded `fd95ca5e0d7e034450f7958747a351c7ea692e18`, clean for P1a and dirty for P1b–P1d. Recorded system, hardware, software and thread environment settings matched. P1 timing includes query construction and configured tokenization. Historical P0 timing predates query construction, and the measurements are single runs. Object memory estimates do not measure RSS.
 
-## S3 P2 preparation
+## S3 P2 protected Porter stemming
 
 The sole P2 configuration is `s3_bm25_f6_v_p2`, using F6-V Q0 and the existing BM25 and validation settings. The 92 protected terms match the EDA list. The tokenizer applies P0, optional compound splitting and then protected NLTK Porter stemming in original algorithm mode. NLTK 3.10.4 is declared and pinned with its installed dependencies. No language resource downloads are required. The morphology module filename was corrected so the tokenizer imports the existing implementation.
 
 Temporary validation regressions for S1, F6-V Q0, P1a and P1b reproduced their saved configuration, dataset metadata, predictions, per-query metrics, aggregate metrics and retrieval summary byte for byte. Temporary outputs were removed and canonical artifacts were preserved.
 
-The shared LRU cache holds at most 65,536 entries. Existing retriever memory estimates exclude it, and indexing and warm-up can change the cache state seen by later queries. Purely alphabetic identifiers can still be stemmed. NLTK Porter and EDA's SQLite FTS5 Porter may differ. The WANDS P2 run remains pending. [Sparse protocol](experiments/01_sparse_retrieval.md#54-p2-protected-porter-stemming)
+The shared LRU cache holds at most 65,536 entries. Existing retriever memory estimates exclude it, and indexing and warm-up can change the cache state seen by later queries. Purely alphabetic identifiers can still be stemmed. NLTK Porter and EDA's SQLite FTS5 Porter may differ. The WANDS P2 validation run and [notebook analysis](../notebooks/03_sparse_retrieval.ipynb#p2--protected-porter-stemming) are complete. [Sparse protocol](experiments/01_sparse_retrieval.md#54-p2-protected-porter-stemming)
+
+P2 Strict R-cap@50 rose from 0.587637 to 0.633075 (+0.045438, 95% paired group bootstrap CI [0.019535, 0.072468]). Of 76 eligible queries in 75 groups, 28 improved, 38 were unchanged and 10 worsened. Mean document length was exactly unchanged. Vocabulary fell 13.38%, postings fell 3.51% and estimated retriever memory fell 7.45% before accounting for the cache. Stemming changed 106 of 322 token occurrences and both the sequence and unique set for 70 of 96 validation queries. Keep P2 as a provisional P5 candidate.
+
+P0 and P2 match on saved input fingerprints, catalog count, validation query IDs, group IDs and metric eligibility. Recorded OS, hardware, software and thread environment settings match. P2 records commit `4e3c373c3d58e7861b0ad897ffc0d3a4696e64b7` with `dirty=true`. The flag does not identify historical working-tree changes. Historical P0 timings predate query representation construction, and the saved measurements are single runs.
+
+## S3 P3 preparation
+
+The sole P3 configuration is `s3_bm25_f6_v_p3` on F6-V Q0. Its optional conservative filter removes 27 heuristic stopwords after P0. The independent P3 run leaves compound splitting and stemming disabled. For future combinations the order is P0, compound splitting, stop-word removal and then stemming. All protected terms are excluded from removal. Retained tokens preserve their order and repetitions. Empty token lists receive no fallback, while documents and queries remain in the catalog and evaluation sets. An alphabetic identifier that matches a removable token can be lost. [Sparse protocol](experiments/01_sparse_retrieval.md#55-p3-conservative-stop-word-removal)
+
+Temporary validation regressions for S1, F6-V P0, P1a, P1b and P2 reproduced all six deterministic artifacts per run byte for byte. Temporary outputs were removed and prior configurations and artifacts retained their hashes.
 
 ## Protocol discrepancies and technical debt
 
@@ -135,7 +145,7 @@ The shared LRU cache holds at most 65,536 entries. Existing retriever memory est
 
 S1 and S2 are complete, including F7 and sparse representation selection. The validation-driven execution order is:
 
-1. **S3 next.** Execute P2, then evaluate P3 and P4 on F6-V Q0. Retain P1a and P1b as provisional P5 candidates. Evaluate promising combinations and check transfer to F4 and F7 in P5. Expand the experiment set only when validation evidence suggests practical value. Keep query-only and category-assisted evidence separate.
+1. **S3 next.** Execute P3 conservative stop-word removal, then evaluate P4. Use F6-V Q0 as the control. Retain P1a, P1b and P2 as provisional P5 candidates. Evaluate promising combinations and check transfer to F4 and F7 in P5. Expand the experiment set only when validation evidence suggests practical value. Keep query-only and category-assisted evidence separate.
 2. **S4 and S5–S6.** Tune standard BM25, then investigate weighted field BM25 and BM25F. Use S2 evidence to inform the field weight search.
 3. **Q2–Q4, then S7.** Investigate weighted expansion and explicit and learned compatibility. Complete train-only coverage analysis before designing Q4. Compare retained sparse configurations on effectiveness, efficiency, judgment coverage and oracle potential in S7.
 4. **Develop dense, hybrid and reranking stages.** Use exact pretrained dense retrieval as the initial reference before supervised adaptation. Define supervision and negative sampling before training, including treatment of unjudged pairs. A selected supervised model is needed for training-data scaling, and ESCI transfer requires a dedicated mapping and budget. Hybrid fusion requires sparse and dense candidates. Global shortlisting and fixed pools precede controlled reranker comparisons, with a no-reranking reference for each shortlisted retriever.

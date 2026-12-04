@@ -1,0 +1,33 @@
+{
+    "config_id": "d2_bge_f2",
+    "experiment_id": "D2",
+    "method": "dense",
+    "representation": {
+        "id": "F2",
+        "fields": [
+            "product_name",
+            "product_description"
+        ],
+        "serialization": "R1"
+    },
+    "query_representation": {
+        "method": "original"
+    },
+    "encoder": {
+        "checkpoint": "BAAI/bge-small-en-v1.5",
+        "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+        "tokenizer": "checkpoint",
+        "pooling": "cls",
+        "max_length": 512,
+        "truncation_side": "right",
+        "query_prefix": "Represent this sentence for searching relevant passages: ",
+        "document_prefix": "",
+        "dimensions": 384
+    },
+    "encoding": {
+        "device": "cpu",
+        "batch_size": 16,
+        "normalization": "l2",
+        "dtype": "float32"
+    }
+}

@@ -169,6 +169,10 @@ F6-V P5b leads on the primary metric and Strict Recall among the consolidated Q0
 | Bootstrap numeric range | Finite inputs near float64 limits can overflow group sums or paired subtraction. WANDS metrics in [0, 1] stay within the intended numeric range. |
 | Split provenance and benchmark accounting | The loader pins the assignment hash and validates raw hashes, group integrity and counts. It does not validate `split_summary.csv` or the algorithm metadata against the generator. The generator refuses to overwrite existing split artifacts. Split metadata records scikit-learn but omits other historical environment versions. Memory estimates rely on private model state and limited object-graph accounting. |
 
+## Dense catalog encoding
+
+D1 and D2 configurations, sequential CPU catalog encoding and validated NumPy persistence are implemented. The integration test uses a stub encoder to exercise batch size 16, aligned arrays, independent saves, error handling and cache reuse. The runner defaults to DenseEncoder. Real CPU smoke tests verified the four pinned checkpoints, including native tokenization, effective sequence limits, pooling, query and document prefixes, and normalized float32 vectors of dimension 384. All five configurations saved an index in a 17-product runner smoke test. Full-catalog encoding remains pending.
+
 ## Remaining work and dependencies
 
 S1, S2 including F7, Q1, P1–P3 and the reduced P5 transfers are complete. Provisional sparse baselines have been selected. The [pipeline-first amendment](experimental_protocol.md#710-experimental-scope-and-execution) prioritizes a complete search system and measures the marginal contribution of sparse optimization to end-to-end results.

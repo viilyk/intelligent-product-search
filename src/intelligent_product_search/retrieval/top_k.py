@@ -2,12 +2,15 @@ from numbers import Integral
 
 import numpy as np
 
+
 def select_top_k(
     scores: np.ndarray,
     product_ids: np.ndarray,
     k: int,
+    *,
+    positive_only: bool = True,
 ) -> np.ndarray:
-    """Return internal document IDs in ranked order."""
+    """Rank finite scores descending, using unique product IDs to break ties."""
 
     if (
         isinstance(k, bool)
@@ -17,15 +20,26 @@ def select_top_k(
         raise ValueError("k must be a positive integer.")
 
     if (
-        scores.ndim != 1
+        not isinstance(scores, np.ndarray)
+        or not isinstance(product_ids, np.ndarray)
+        or scores.ndim != 1
         or product_ids.ndim != 1
         or scores.shape != product_ids.shape
     ):
         raise ValueError(
             "Scores and product IDs must be aligned 1D arrays."
         )
+    if scores.dtype.kind not in "fiu" or product_ids.dtype.kind not in "iu":
+        raise ValueError("Expected real numeric scores and integer product IDs.")
+    if not isinstance(positive_only, (bool, np.bool_)):
+        raise TypeError("positive_only must be a boolean.")
 
-    candidates = np.flatnonzero(scores > 0)
+    mask = np.isfinite(scores)
+
+    if positive_only:
+        mask &= scores > 0
+
+    candidates = np.flatnonzero(mask)
 
     if len(candidates) > k:
         candidate_scores = scores[candidates]
@@ -59,9 +73,9 @@ def select_top_k(
             [above, tied]
         )
 
-    order = np.lexsort((
-        product_ids[candidates],
-        -scores[candidates],
-    ))
+    ranked_scores = scores[candidates]
+    # Bitwise complement reverses integer order without overflow at dtype limits.
+    descending_scores = -ranked_scores if scores.dtype.kind == "f" else ~ranked_scores
+    order = np.lexsort((product_ids[candidates], descending_scores))
 
     return candidates[order]

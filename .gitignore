@@ -39,3 +39,7 @@ models/
 # Operating systems
 .DS_Store
 Thumbs.db
+# Generated dense catalog indexes
+/results/dense/catalog_indexes/
+
+*.log

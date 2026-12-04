@@ -1,0 +1,33 @@
+{
+    "config_id": "d2_msmarco_f2",
+    "experiment_id": "D2",
+    "method": "dense",
+    "representation": {
+        "id": "F2",
+        "fields": [
+            "product_name",
+            "product_description"
+        ],
+        "serialization": "R1"
+    },
+    "query_representation": {
+        "method": "original"
+    },
+    "encoder": {
+        "checkpoint": "sentence-transformers/msmarco-MiniLM-L6-cos-v5",
+        "revision": "1675dde8bf821301ce6828a5b65d68eafd09fd0f",
+        "tokenizer": "checkpoint",
+        "pooling": "checkpoint",
+        "max_length": 384,
+        "truncation_side": "right",
+        "query_prefix": "",
+        "document_prefix": "",
+        "dimensions": 384
+    },
+    "encoding": {
+        "device": "cpu",
+        "batch_size": 16,
+        "normalization": "l2",
+        "dtype": "float32"
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "config_id": "d2_e5_f2",
+    "experiment_id": "D2",
+    "method": "dense",
+    "representation": {
+        "id": "F2",
+        "fields": [
+            "product_name",
+            "product_description"
+        ],
+        "serialization": "R1"
+    },
+    "query_representation": {
+        "method": "original"
+    },
+    "encoder": {
+        "checkpoint": "intfloat/e5-small-v2",
+        "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+        "tokenizer": "checkpoint",
+        "pooling": "mean",
+        "max_length": 512,
+        "truncation_side": "right",
+        "query_prefix": "query: ",
+        "document_prefix": "passage: ",
+        "dimensions": 384
+    },
+    "encoding": {
+        "device": "cpu",
+        "batch_size": 16,
+        "normalization": "l2",
+        "dtype": "float32"
+    }
+}

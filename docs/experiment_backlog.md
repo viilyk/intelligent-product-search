@@ -1,6 +1,6 @@
 # Experiment Backlog
 
-This document tracks optional experiments and research directions that are not part of the mandatory experimental protocol.
+This document tracks optional experiments and research directions. Experiments promoted to an active protocol retain the status specified there.
 
 Experiments should be scheduled based on observed limitations, expected system-level improvements and available time.
 
@@ -12,9 +12,18 @@ Experiments should be scheduled based on observed limitations, expected system-l
 | REP-02 | Deduplicate identical attribute pairs | Reduce redundant term frequencies and input length | Sparse, dense |
 | REP-03 | Filter boilerplate and administrative attributes | Reduce noise and computational cost without sacrificing relevance | Dense, reranking |
 | REP-04 | Normalize compound attribute keys | Improve lexical matching and semantic interpretability | Preprocessing |
-| REP-05 | Class-aware attribute selection | Retain attributes that are informative for a particular product class | Dense, reranking |
-| REP-06 | Query-aware attribute selection | Reduce cross-encoder input length while preserving query-relevant information | Reranking |
+| REP-05 | Class-aware attribute selection (statistical, embedding-based or LLM-based key scoring) | Retain attributes that are informative for a particular product class | Dense, reranking |
+| REP-06 | Query-aware attribute selection (including semantic selection) | Reduce cross-encoder input length while preserving query-relevant information | Reranking |
 | REP-07 | Explicit key–value token binding | Improve matching of attribute-specific constraints | Sparse retrieval |
+
+
+| REP-08 | Supervised attribute importance estimation | Learn key or attribute-group utility from training retrieval evidence | Dense, reranking |
+| REP-09 | Attribute-group ablation | Estimate marginal retrieval contribution by removing groups under matched settings | Dense, reranking |
+| REP-10 | Teacher-guided attribute selection and distillation | Transfer stronger model importance estimates into a cheaper selector | Dense, reranking |
+| REP-11 | Chunking and multi-vector product representation | Preserve information beyond a single encoder input limit | Dense retrieval |
+| REP-12 | Natural-language product serialization | Improve semantic interpretability without inventing product facts | Dense, reranking |
+
+The [dense protocol](experiments/03_dense_retrieval.md) promotes a small descriptive attribute audit and conditionally schedules simple REP-03 filtering when the audit identifies substantial noise or token waste. Advanced selection remains optional. Catalog-only statistics may use the full catalog; query-derived or relevance-derived selection must use training evidence only, with validation for configuration selection. Teacher outputs are hypotheses, not ground truth. For class-aware LLM scoring, consider scoring unique class/key combinations offline rather than each product. Query-aware selection must account for online cost and cannot silently invalidate precomputed single-vector embeddings.
 
 ### Motivation from EDA
 
@@ -53,6 +62,7 @@ Experiments already specified in the active protocol retain their original statu
 | EFF-01 | Maximum input sequence length | Identify the quality–latency trade-off associated with truncation | Dense, reranking |
 | EFF-02 | Inference batch size | Improve throughput under CPU and memory constraints | Dense, reranking |
 | EFF-03 | Model quantization | Reduce inference cost and memory consumption with acceptable quality degradation | Dense, reranking |
+| EFF-04 | FAISS exact search and approximate indexing | Compare measured search cost and ANN recall against the NumPy exact reference | Dense retrieval |
 
 ## 4. Query Understanding and Category-aware Search
 

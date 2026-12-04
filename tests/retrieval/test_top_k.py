@@ -64,3 +64,35 @@ def test_randomized_top_k_matches_reference_without_mutating_inputs(distribution
         np.testing.assert_array_equal(ids[ranked], expected)
         np.testing.assert_array_equal(scores, original_scores)
         np.testing.assert_array_equal(ids, original_ids)
+
+
+@pytest.mark.parametrize(
+    "k,positive_only,expected",
+    [(4, False, [80, 10, 30, 2]), (20, False, [80, 10, 30, 2, 4, 90]), (20, True, [80])],
+)
+def test_top_k_filters_nonfinite_and_breaks_nonpositive_ties(k, positive_only, expected):
+    scores = np.array([np.inf, -2, 0, np.nan, -2, 4, -np.inf, -0.0, -2])
+    ids = np.array([1, 90, 30, 3, 4, 80, 7, 10, 2])
+    ranked = select_top_k(scores, ids, k, positive_only=positive_only)
+    np.testing.assert_array_equal(ids[ranked], expected)
+
+
+@pytest.mark.parametrize("dtype", [np.int64, np.uint64])
+def test_integer_score_order_at_dtype_limits(dtype):
+    bounds = np.iinfo(dtype)
+    scores = np.array([bounds.min, bounds.max, 1], dtype=dtype)
+    ids = np.array([2, 3, 1])
+    ranked = select_top_k(scores, ids, 4, positive_only=False)
+    np.testing.assert_array_equal(ids[ranked], [3, 1, 2])
+
+
+@pytest.mark.parametrize(
+    "scores,ids,positive_only",
+    [([1.0], np.array([1]), True),
+     (np.array([1j]), np.array([1]), True),
+     (np.array([1.0]), np.array([1.0]), True),
+     (np.array([1.0]), np.array([1]), "false")],
+)
+def test_top_k_rejects_invalid_input_types(scores, ids, positive_only):
+    with pytest.raises((ValueError, TypeError)):
+        select_top_k(scores, ids, 1, positive_only=positive_only)

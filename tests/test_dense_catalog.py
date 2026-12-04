@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from intelligent_product_search.retrieval.dense_index import (
+from intelligent_product_search.retrieval.dense_persistence import (
     load_index,
     normalize_embeddings,
     save_index,

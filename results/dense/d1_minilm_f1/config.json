@@ -1,0 +1,55 @@
+{
+    "config_id": "d1_minilm_f1",
+    "experiment_id": "D1",
+    "method": "dense",
+    "representation": {
+        "id": "F1",
+        "fields": [
+            "product_name"
+        ],
+        "serialization": "R1"
+    },
+    "query_representation": {
+        "method": "original"
+    },
+    "encoder": {
+        "checkpoint": "sentence-transformers/all-MiniLM-L6-v2",
+        "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "tokenizer": "checkpoint",
+        "pooling": "checkpoint",
+        "max_length": 256,
+        "truncation_side": "right",
+        "query_prefix": "",
+        "document_prefix": "",
+        "dimensions": 384
+    },
+    "encoding": {
+        "device": "cpu",
+        "batch_size": 16,
+        "normalization": "l2",
+        "dtype": "float32"
+    },
+    "evaluation": {
+        "split": "validation",
+        "retrieval_depth": 500,
+        "retrieval_cutoffs": [
+            10,
+            20,
+            50,
+            100,
+            200,
+            500
+        ],
+        "ranking_cutoffs": [
+            5,
+            10,
+            20
+        ],
+        "pool_sizes": [
+            50,
+            100,
+            200,
+            500
+        ]
+    }
+}

@@ -1,7 +1,7 @@
 # Pretrained Dense Retrieval Experimental Protocol
 
 **Date:** 2026-12-04  
-**Status:** D1/D2 catalog encoding complete. Dense validation retrieval and D0 audits remain pending.
+**Status:** D1/D2 catalog encoding and validation complete. E5 and all-MiniLM are provisionally shortlisted for D3. D0 audits remain pending.
 
 ## 1. Scope
 
@@ -90,7 +90,7 @@ Reconsider Q2 as a dense-specific weighted combination of separately encoded que
 
 D0 checkpoint and CPU feasibility checks are verified. The catalog-wide token-length and retained-field audit (§4.2), the attribute audit (§4.3), the approximately 1,000-product pilot, and a consolidated model-card and license record remain deferred. The full-catalog run provides measured encoding costs. It leaves token retention, representative length effects and peak memory open.
 
-The D1 F1 and four D2 F2 catalog indexes are complete and cache-validated. The [run record](../project_status.md#dense-catalog-encoding) gives performance and test evidence. D1 still requires a validation retrieval smoke run. D2 still requires validation retrieval, quality and latency comparison, and shortlisting. Held-out evaluation remains reserved for the locked system.
+The D1 F1 and four D2 F2 catalog indexes are complete and cache-validated. Validation retrieval and efficiency measurements are recorded in the [D1/D2 validation report](#10-d1d2-validation-report). Held-out evaluation remains reserved for the locked system.
 
 After D2 retain a quality-oriented and an efficiency-oriented candidate using validation quality, latency and resource measurements. Reassess after D3. If the same model leads both criteria, retain a distinct useful alternative for the F5 check where feasible. Expand model/representation comparisons only if rankings change materially or an observed limitation warrants it. D4 uses one primary model; targeted transfer checks on the second are optional. D7 must distinguish matched underlying fields from independently optimized configurations, with equivalent query-information settings. Reuse F1 or F2 sparse references where settings match. Report overlap and complementary retrieval errors where useful for hybrid design.
 
@@ -106,12 +106,125 @@ Use the general retrieval shortlisting criteria and quality–efficiency frontie
 
 CPU-first on the verified Intel macOS/Python 3.11 environment; GPU is optional, not assumed. Verify neural dependencies before large runs. Measure offline encoding throughput/time, index construction and load time separately, matrix payload, serialized size, and model/index memory; measure RSS and peak memory for shortlisted configurations. Record batch size, precision, input lengths, model revision, software, hardware and thread settings. Pilot batch sizes under memory constraints. Benchmark online single-query latency including query construction, tokenization, encoding, normalization, search and top-K, excluding model/index loading and offline encoding. Do not cache query embeddings in timed runs. Use the existing warmup/pass protocol (10 warmups, 5 shuffled passes) and report p50/p95. Supplied category prediction cost is excluded and must be identified as such.
 
-The offline encoding runner and reusable caches are implemented as described in the [architecture](../architecture.md#dense-catalog-encoding). The planned evaluation runner is `scripts/run_dense.py`, with configurations under `configs/dense/` and evaluation outputs under `results/dense/`. Preserve the existing nine-artifact result contract (config, dataset, environment, predictions, query metrics, aggregate metrics, retrieval summary, benchmark, latency). Save reusable product embeddings and aligned IDs as NumPy arrays with metadata. Cache identity includes catalog fingerprint and order, checkpoint/revision, tokenizer and prompts, pooling, fields, serialization/filtering, truncation, normalization and dtype; reject incompatible or incomplete caches. Record cache reuse separately from actual encoding cost. Query embeddings may be reused for untimed evaluation only when their full configuration matches. Keep large generated arrays outside version control.
+The offline encoding runner and reusable caches are implemented as described in the [architecture](../architecture.md#dense-catalog-encoding). The validation runner is `scripts/run_dense.py`, with configurations under `configs/dense/` and evaluation outputs under `results/dense/`. Preserve the existing nine-artifact result contract (config, dataset, environment, predictions, query metrics, aggregate metrics, retrieval summary, benchmark, latency). Save reusable product embeddings and aligned IDs as NumPy arrays with metadata. Cache identity includes catalog fingerprint and order, checkpoint/revision, tokenizer and prompts, pooling, fields, serialization/filtering, truncation, normalization and dtype; reject incompatible or incomplete caches. Record cache reuse separately from actual encoding cost. Query embeddings may be reused for untimed evaluation only when their full configuration matches. Keep large generated arrays outside version control.
 
-The encoder, catalog runner, cache validation and exact scoring and ranking have unit and smoke-test coverage. Verify the planned evaluation runner against the shared evaluator and the nine-artifact contract with a small validation retrieval smoke test before running the full D1/D2 validation comparison. Online latency, model and index RSS, and peak memory remain pending.
+The encoder, catalog runner, cache validation and exact scoring and ranking have unit and smoke-test coverage. Synthetic runner tests exercise the shared evaluator, the nine-artifact contract and validated cache reuse before the full D1/D2 validation comparison. Online latency is recorded in §10.3. Model and index RSS and peak memory remain pending.
 
 ## 9. Handoff and deferred work
 
 E3 supervised adaptation receives the selected pretrained references and frozen evaluation setup. Investigate relevance-aware contrastive/pairwise training, graded relevance and hard negatives drawn from explicitly judged irrelevant products; unjudged products are not automatically negatives. The 289 training queries limit independent supervision. Learning curves and cross-domain transfer follow the general protocol; training loss, sampling, parameter freezing and compute strategy require a separate supervised protocol. No improvement is assumed in advance.
 
 Defer ANN, quantization, advanced attribute selection, natural-language serialization, chunking/multi-vector retrieval and larger models unless a measured limitation justifies them. See the backlog. All choices remain provisional until feasibility and validation evidence are available.
+
+## 10. D1/D2 validation report
+
+D1 evaluated all-MiniLM on F1 (name). D2 evaluated all four pinned checkpoints on F2 (name and description). F1 BM25 is `s1_bm25_baseline`; F2 BM25 is `s2_bm25_f2`. Each matched comparison uses the same underlying fields, Q0 query information, frozen catalog and validation queries. Each system uses its own tokenization and scoring. [Dense artifacts](../../results/dense/) · [F1 BM25 artifacts](../../results/sparse/s1_bm25_baseline/) · [F2 BM25 artifacts](../../results/sparse/s2_bm25_f2/)
+
+All seven runs had the nine required artifacts and matching dataset fingerprints, validation query groups, evaluation parameters and eligible query sets. Each had 4,416 per-query metric rows, 46 aggregate rows and 480 latency measurements. Reaggregation and percentile checks reproduced the saved summaries. Prediction ranks, ordering and candidate counts were consistent with the saved summaries. Every dense run reused its catalog cache and returned 500 candidates per query. BM25 returned fewer than 500 candidates on 28 F1 queries and 14 F2 queries, including one empty F1 result.
+
+### 10.1. Retrieval effectiveness
+
+Scores are query-macro averages. Strict metrics use 76 eligible queries; Broad Recall, Judged and Oracle NDCG use all 96 validation queries. Judged measures judgment coverage. Oracle NDCG describes the ranking ceiling within each pool under the available judgments.
+
+#### Strict Recall
+
+| Configuration | @10 | @20 | @50 | @100 | @200 | @500 |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 MiniLM | 0.2427 | 0.3258 | 0.4700 | 0.5752 | 0.6849 | 0.8043 |
+| D2 MiniLM | 0.2666 | 0.3445 | 0.4636 | 0.5629 | 0.6822 | 0.7859 |
+| D2 MS MARCO | 0.2380 | 0.3009 | 0.4197 | 0.5335 | 0.6207 | 0.7161 |
+| D2 BGE | 0.2657 | 0.3389 | 0.4880 | 0.5907 | 0.6882 | 0.8020 |
+| D2 E5 | 0.2730 | 0.3528 | 0.4834 | 0.6131 | 0.7319 | 0.8243 |
+| F1 BM25 | 0.2434 | 0.3092 | 0.4321 | 0.5199 | 0.6163 | 0.7363 |
+| F2 BM25 | 0.2455 | 0.3286 | 0.4674 | 0.5756 | 0.6850 | 0.7912 |
+
+#### Strict R-cap
+
+| Configuration | @10 | @20 | @50 | @100 | @200 | @500 |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 MiniLM | 0.5106 | 0.5223 | 0.5579 | 0.6017 | 0.6874 | 0.8043 |
+| D2 MiniLM | 0.5510 | 0.5572 | 0.5545 | 0.5885 | 0.6852 | 0.7859 |
+| D2 MS MARCO | 0.5079 | 0.5016 | 0.5034 | 0.5562 | 0.6228 | 0.7161 |
+| D2 BGE | 0.5735 | 0.5720 | 0.5859 | 0.6165 | 0.6910 | 0.8020 |
+| D2 E5 | 0.5874 | 0.5755 | 0.5796 | 0.6398 | 0.7348 | 0.8243 |
+| F1 BM25 | 0.4624 | 0.4740 | 0.5076 | 0.5476 | 0.6195 | 0.7363 |
+| F2 BM25 | 0.5165 | 0.5293 | 0.5544 | 0.6041 | 0.6886 | 0.7912 |
+
+#### Broad Recall
+
+| Configuration | @10 | @20 | @50 | @100 | @200 | @500 |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 MiniLM | 0.0660 | 0.1261 | 0.2588 | 0.3832 | 0.5194 | 0.6874 |
+| D2 MiniLM | 0.0657 | 0.1206 | 0.2432 | 0.3608 | 0.5007 | 0.6628 |
+| D2 MS MARCO | 0.0572 | 0.1045 | 0.2030 | 0.3011 | 0.4031 | 0.5404 |
+| D2 BGE | 0.0692 | 0.1283 | 0.2541 | 0.3745 | 0.5033 | 0.6821 |
+| D2 E5 | 0.0660 | 0.1236 | 0.2514 | 0.3743 | 0.5101 | 0.6769 |
+| F1 BM25 | 0.0604 | 0.1132 | 0.2364 | 0.3646 | 0.4951 | 0.6623 |
+| F2 BM25 | 0.0620 | 0.1173 | 0.2347 | 0.3495 | 0.4732 | 0.6402 |
+
+#### Judged
+
+| Configuration | @10 | @20 | @50 | @100 | @200 | @500 |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 MiniLM | 0.8583 | 0.8375 | 0.7742 | 0.6784 | 0.5539 | 0.3792 |
+| D2 MiniLM | 0.8250 | 0.7948 | 0.7246 | 0.6259 | 0.5065 | 0.3435 |
+| D2 MS MARCO | 0.7729 | 0.7359 | 0.6462 | 0.5525 | 0.4327 | 0.2863 |
+| D2 BGE | 0.8375 | 0.8099 | 0.7423 | 0.6455 | 0.5207 | 0.3572 |
+| D2 E5 | 0.8250 | 0.8021 | 0.7442 | 0.6510 | 0.5279 | 0.3618 |
+| F1 BM25 | 0.8417 | 0.8250 | 0.7873 | 0.7152 | 0.6032 | 0.4120 |
+| F2 BM25 | 0.7927 | 0.7625 | 0.7108 | 0.6322 | 0.5286 | 0.3735 |
+
+#### Oracle NDCG@10 by pool size
+
+| Configuration | 50 | 100 | 200 | 500 |
+| --- | --- | --- | --- | --- |
+| D1 MiniLM | 0.8774 | 0.9006 | 0.9227 | 0.9433 |
+| D2 MiniLM | 0.8740 | 0.8988 | 0.9385 | 0.9580 |
+| D2 MS MARCO | 0.8416 | 0.8890 | 0.9182 | 0.9434 |
+| D2 BGE | 0.8916 | 0.9141 | 0.9327 | 0.9595 |
+| D2 E5 | 0.8974 | 0.9227 | 0.9460 | 0.9574 |
+| F1 BM25 | 0.8158 | 0.8537 | 0.8918 | 0.9226 |
+| F2 BM25 | 0.8760 | 0.9137 | 0.9417 | 0.9586 |
+
+### 10.2. Paired Strict R-cap@50 comparisons
+
+Differences are comparison minus reference, computed before rounding. Each pair uses the same 76 eligible queries in 75 groups. The intervals use 10,000 paired query-group resamples, query-level macro averaging, the 2.5th and 97.5th percentiles and seed 42. Comparisons are exploratory and intervals are unadjusted for multiplicity. Intervals spanning zero leave the difference unresolved. [Bootstrap protocol](../experimental_protocol.md#92-bootstrap-confidence-intervals)
+
+| Reference | Comparison | Reference mean | Comparison mean | Difference | 95% CI |
+| --- | --- | --- | --- | --- | --- |
+| F1 BM25 | D1 MiniLM | 0.5076 | 0.5579 | +0.0503 | [0.0034, 0.1002] |
+| F2 BM25 | D2 MiniLM | 0.5544 | 0.5545 | +0.0001 | [-0.0481, 0.0505] |
+| F2 BM25 | D2 MS MARCO | 0.5544 | 0.5034 | -0.0510 | [-0.1007, -0.0003] |
+| F2 BM25 | D2 BGE | 0.5544 | 0.5859 | +0.0314 | [-0.0291, 0.0906] |
+| F2 BM25 | D2 E5 | 0.5544 | 0.5796 | +0.0251 | [-0.0306, 0.0785] |
+| D2 MiniLM | D2 MS MARCO | 0.5545 | 0.5034 | -0.0511 | [-0.0847, -0.0191] |
+| D2 MiniLM | D2 BGE | 0.5545 | 0.5859 | +0.0314 | [-0.0089, 0.0652] |
+| D2 MiniLM | D2 E5 | 0.5545 | 0.5796 | +0.0250 | [-0.0159, 0.0600] |
+| D2 MS MARCO | D2 BGE | 0.5034 | 0.5859 | +0.0825 | [0.0373, 0.1245] |
+| D2 MS MARCO | D2 E5 | 0.5034 | 0.5796 | +0.0761 | [0.0324, 0.1142] |
+| D2 BGE | D2 E5 | 0.5859 | 0.5796 | -0.0063 | [-0.0275, 0.0132] |
+
+D1 MiniLM had higher Strict R-cap@50 and Oracle NDCG@10 at every reported pool size than F1 BM25. On F2, MiniLM was close to BM25 on the primary metric. BGE and E5 had positive point differences with intervals spanning zero. MS MARCO had a negative point difference and an upper interval bound close to zero. At pool 500, F2 BM25 and the D2 MiniLM, BGE and E5 oracles were within .002 of each other.
+
+### 10.3. Efficiency
+
+Online latency covers single-query top-500 retrieval on the same recorded Intel CPU with 10 warmups and five shuffled passes over 96 queries. Offline dense encoding covers inference and normalization for 42,994 products at CPU batch size 16. The evaluation runs loaded validated caches. Historical BM25 build time covers sparse catalog indexing and is recorded separately from encoding.
+
+| Configuration | p50 (ms) | p95 (ms) | Encoding (s) | Products/s | Cache load (s) | BM25 build (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 MiniLM | 13.707 | 16.953 | 192.01 | 223.91 | 0.276 | — |
+| D2 MiniLM | 13.588 | 15.152 | 1,746.33 | 24.62 | 0.244 | — |
+| D2 MS MARCO | 14.032 | 19.019 | 1,928.17 | 22.30 | 0.246 | — |
+| D2 BGE | 24.493 | 27.154 | 3,939.66 | 10.91 | 0.251 | — |
+| D2 E5 | 22.262 | 25.096 | 3,935.45 | 10.92 | 0.239 | — |
+| F1 BM25 | 0.257 | 0.642 | — | — | — | 0.958 |
+| F2 BM25 | 0.549 | 2.152 | — | — | — | 9.807 |
+
+Each dense index occupies 63.31 MiB on disk including IDs and metadata. The latency values are descriptive single-run measurements. RSS and peak memory remain open.
+
+### 10.4. Preliminary D3 shortlist
+
+- **E5-small-v2 for the quality-oriented F5 check.** E5 had the highest D2 Strict Recall at 100, 200 and 500 and the highest Oracle NDCG@10 at pools 50, 100 and 200. Its observed p95 was 25.096 ms compared with BGE's 27.154 ms. BGE had the higher Strict R-cap@50 point estimate (.5859 versus .5796). The E5-minus-BGE interval was [−.0275, .0132], leaving their primary-metric ordering unresolved.
+- **all-MiniLM-L6-v2 for the efficiency-oriented F5 check.** On matched F2 inputs it had the lowest observed dense p50 and p95 (13.588 and 15.152 ms) and the fastest catalog encoding (24.62 products/s versus 10.92 for E5). Its Strict R-cap@50 was .5545 versus .5544 for F2 BM25. The E5-minus-MiniLM primary difference was +.0250 with CI [−.0159, .0600].
+
+The shortlist gives D3 two candidates with different observed quality and cost profiles. Reassess both on matched F5/R1/Q0 inputs. F5 transfer, the representation audits, and memory measurements remain open. Final pipeline selection and held-out evaluation remain pending.

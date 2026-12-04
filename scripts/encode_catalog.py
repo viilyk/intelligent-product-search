@@ -1,10 +1,8 @@
 """Encode D1/D2 catalog indexes sequentially using DenseEncoder."""
 
 import argparse
-import json
 import os
 import platform
-import re
 import sys
 from collections.abc import Callable, Sequence
 from importlib import import_module
@@ -17,18 +15,19 @@ import numpy as np
 import pandas as pd
 
 from intelligent_product_search.data import fingerprint, load_dataset
-from intelligent_product_search.preprocessing.representation import (
-    REPRESENTATION_FIELDS,
-    build_product_text,
+from intelligent_product_search.preprocessing.representation import build_product_text
+from intelligent_product_search.retrieval.dense_config import (
+    BATCH_SIZE,
+    catalog_cache_identity,
+    load_config,
 )
-from intelligent_product_search.retrieval.dense_index import (
+from intelligent_product_search.retrieval.dense_persistence import (
     load_index,
     normalize_embeddings,
     save_index,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BATCH_SIZE = 16
 
 
 class CatalogEncoder(Protocol):
@@ -41,57 +40,6 @@ class CatalogEncoder(Protocol):
 EncoderFactory = Callable[..., CatalogEncoder]
 
 
-def load_config(path: Path) -> dict:
-    config = json.loads(path.read_text(encoding="utf-8"))
-    if config["method"] != "dense" or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", config["config_id"]):
-        raise ValueError("Invalid dense method or configuration ID.")
-
-    rep_id = {"D1": "F1", "D2": "F2"}.get(config["experiment_id"])
-    if rep_id is None or config["representation"] != {
-        "id": rep_id,
-        "fields": list(REPRESENTATION_FIELDS[rep_id]),
-        "serialization": "R1",
-    }:
-        raise ValueError("Expected the D1/F1 or D2/F2 R1 representation.")
-    if config["query_representation"] != {"method": "original"}:
-        raise ValueError("Expected Q0 query representation.")
-    if config["encoding"] != {
-        "device": "cpu",
-        "batch_size": BATCH_SIZE,
-        "normalization": "l2",
-        "dtype": "float32",
-    }:
-        raise ValueError("Expected CPU encoding with batch size 16 and L2-normalized float32.")
-
-    encoder = config["encoder"]
-    if (
-        set(encoder)
-        != {
-            "checkpoint",
-            "revision",
-            "tokenizer",
-            "pooling",
-            "max_length",
-            "truncation_side",
-            "query_prefix",
-            "document_prefix",
-            "dimensions",
-        }
-        or not isinstance(encoder["checkpoint"], str)
-        or not encoder["checkpoint"]
-        or not re.fullmatch(r"[a-f0-9]{40}", encoder["revision"])
-        or encoder["tokenizer"] != "checkpoint"
-        or encoder["pooling"] not in ("checkpoint", "cls", "mean")
-        or encoder["truncation_side"] != "right"
-        or not all(isinstance(encoder[key], str) for key in ("query_prefix", "document_prefix"))
-        or not all(
-            type(encoder[key]) is int and encoder[key] > 0 for key in ("max_length", "dimensions")
-        )
-    ):
-        raise ValueError("Invalid checkpoint settings.")
-    return config
-
-
 def encode_catalog(
     config: dict,
     products: pd.DataFrame,
@@ -102,12 +50,7 @@ def encode_catalog(
     config_id = config["config_id"]
     path = output_dir / config_id
     product_ids = products["product_id"].to_numpy(dtype=np.int64)
-    identity = {
-        "catalog_sha256": catalog_sha256,
-        "representation": config["representation"],
-        "encoder": config["encoder"],
-        "encoding": config["encoding"],
-    }
+    identity = catalog_cache_identity(config, catalog_sha256)
     started = perf_counter()
     if path.exists():
         load_index(path, identity, product_ids)

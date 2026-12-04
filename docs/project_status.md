@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-04  
-**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1/D2 dense catalog encoding is complete. Validation retrieval and comparison are next.
+**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1/D2 dense catalog encoding and validation are complete. E5-small-v2 and all-MiniLM-L6-v2 are provisionally shortlisted for D3.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -16,7 +16,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Sparse runner and representation | Ordered F1–F7 serialization and all nine S2 configurations are tested. Synthetic S1, S2 F6 KV/V and F7 CLI runs cover selected fields, full-catalog indexing, short and empty results, the nine artifact schemas and overwrite protection. |
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
-| Dense encoding and exact search | Pinned CPU encoder, sequential catalog runner, NumPy persistence, cache validation and exact cosine top-K are implemented and tested. See [dense catalog encoding](#dense-catalog-encoding) for run evidence. Dense evaluation orchestration remains planned. |
+| Dense encoding and exact search | Pinned CPU encoder, sequential catalog runner, NumPy persistence, cache validation and exact cosine top-K are implemented and tested. See [dense catalog encoding](#dense-catalog-encoding) for run evidence. The validation runner is implemented and integration-tested with synthetic inputs for all five configurations. Full D1/D2 validation runs are complete. |
 | Further experiments | Reduced P5 and provisional sparse baseline selection are complete. Domain adaptation, hybrid retrieval and reranking follow the pretrained dense work. P4, S4–S7, Q2–Q4, sparse index persistence and advanced sparse pruning remain deferred. |
 
 The earlier sparse-stage pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
@@ -186,13 +186,19 @@ Times and throughput come from each index's `metadata.json` under `results/dense
 
 The read-only cache inspection validated all five indexes against the current configurations and frozen catalog. It checked the catalog fingerprint, exact product ID order, configuration identity, checksums, shape, dtype and unit norms. A separate 17-product smoke run exercised all five configurations through the default runner and verified cache reuse on restart. The latest full suite passed **575 tests**, including real CPU inference for all four pinned checkpoints. Tests cover tokenization, effective right-truncation limits, pooling and prefixes, as well as exact cosine scoring, nonfinite filtering, nonpositive scores, deterministic boundary ties and ID alignment. Two tokenizer deprecation warnings were reported by pytest.
 
-D1/D2 validation retrieval, quality comparisons and checkpoint shortlisting remain pending. The [dense protocol](experiments/03_dense_retrieval.md#6-execution-sequence) records the outstanding D0 audits and the evaluation sequence.
+The validation-runner update passed **576 tests**, including synthetic CLI integration for all five configurations and the four local checkpoint inference tests. Seven tests that read the real WANDS inputs or split assignments were excluded from that run.
+
+## Dense D1/D2 validation
+
+All five dense runs completed on validation using the saved catalog indexes. D1 MiniLM exceeded its field-matched F1 BM25 reference by .0503 on Strict R-cap@50 (95% paired CI [.0034, .1002]). On F2, MiniLM, BGE and E5 had intervals spanning zero against BM25. MS MARCO had a negative difference with an upper interval bound close to zero. [Validation metrics, controlled comparisons and efficiency measurements](experiments/03_dense_retrieval.md#10-d1d2-validation-report)
+
+The preliminary D3 shortlist is **E5-small-v2** for deeper strict recall and small-pool oracle quality, and **all-MiniLM-L6-v2** for lower measured CPU latency and faster catalog encoding. BGE had a higher primary point estimate than E5, with a paired interval spanning zero. E5's primary difference from MiniLM is also unresolved. Reassess both shortlisted models on F5/R1/Q0. These are exploratory validation decisions. The D0 audits and RSS/peak memory measurements remain pending. [Shortlist rationale and uncertainty](experiments/03_dense_retrieval.md#104-preliminary-d3-shortlist)
 
 ## Remaining work and dependencies
 
 S1, S2 including F7, Q1, P1–P3 and the reduced P5 transfers are complete. Provisional sparse baselines have been selected. The [pipeline-first amendment](experimental_protocol.md#710-experimental-scope-and-execution) prioritizes a complete search system and measures the marginal contribution of sparse optimization to end-to-end results.
 
-1. Integrate the dense evaluation runner with the saved D1/D2 indexes, frozen validation queries, shared evaluator and latency benchmark. Run D1/D2 validation and shortlist models before D3 and domain adaptation.
+1. Run the D3 F5/R1/Q0 check for E5 and all-MiniLM, then reassess the shortlist before D4 and domain adaptation.
 2. Develop hybrid retrieval.
 3. Develop reranking on controlled candidate pools with no-reranking references.
 4. Run targeted optimizations based on observed system limitations. Intermediate results may justify bringing a targeted step forward.

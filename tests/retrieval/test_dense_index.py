@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from intelligent_product_search.retrieval.dense_index import save_index
-from intelligent_product_search.retrieval.index import DenseIndex
+from intelligent_product_search.retrieval.dense_persistence import save_index
+from intelligent_product_search.retrieval.dense_index import DenseIndex
 
 
 @pytest.fixture

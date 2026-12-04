@@ -1,7 +1,7 @@
 # Pretrained Dense Retrieval Experimental Protocol
 
 **Date:** 2026-12-04  
-**Status:** Planned; implementation and feasibility checks pending.
+**Status:** D1/D2 catalog encoding complete. Dense validation retrieval and D0 audits remain pending.
 
 ## 1. Scope
 
@@ -19,14 +19,14 @@ Reuse data loading, relevance evaluation and benchmarking interfaces. Preserve s
 
 ## 3. Pretrained models
 
-| Model checkpoint | Role | Approx. parameters | Dimensions | Expected default input limit |
+| Model checkpoint | Role | Approx. parameters | Dimensions | Verified effective input limit |
 |---|---|---:|---:|---:|
 | `sentence-transformers/all-MiniLM-L6-v2` | General-purpose baseline | 22M | 384 | 256 |
-| `sentence-transformers/msmarco-MiniLM-L6-cos-v5` | Compact retrieval-specific candidate | 22M | 384 | 512 |
+| `sentence-transformers/msmarco-MiniLM-L6-cos-v5` | Compact retrieval-specific candidate | 22M | 384 | 384 |
 | `BAAI/bge-small-en-v1.5` | Retrieval-oriented candidate | 33M | 384 | 512 |
 | `intfloat/e5-small-v2` | Alternative retrieval-oriented candidate | 33M | 384 | 512 |
 
-These are proposed checkpoints, not locally verified specifications. D0 must verify model cards, pinned revisions, effective sequence limits, pooling, license, dependencies and CPU execution. MiniLM uses its checkpoint pooling configuration; BGE uses CLS pooling and the recommended retrieval query instruction; E5 uses mean pooling and `query: ` / `passage: ` prefixes. Follow the verified checkpoint instructions, including any optional prompt choices, and record them. Do not compare models with accidentally omitted required formatting.
+Real CPU inference verified the four revisions recorded in the [dense configurations](../../configs/dense/). Both MiniLM checkpoints use native mean pooling and no prefixes. BGE uses CLS pooling and prepends `Represent this sentence for searching relevant passages: ` to queries. BGE documents have no prefix. E5 uses mean pooling and prepends `query: ` and `passage: ` to queries and documents respectively. The effective limits include special tokens and use right truncation. The pinned MS MARCO checkpoint specifies 384 tokens. [Pinned checkpoint configuration](https://huggingface.co/sentence-transformers/msmarco-MiniLM-L6-cos-v5/blob/1675dde8bf821301ce6828a5b65d68eafd09fd0f/sentence_bert_config.json)
 
 `BAAI/bge-base-en-v1.5` is an optional capacity comparison; `thenlper/gte-small` is a reserve candidate. Do not add them automatically. Model comparisons are system comparisons, not causal isolation of pretraining objectives or architecture.
 
@@ -88,9 +88,13 @@ Reconsider Q2 as a dense-specific weighted combination of separately encoded que
 | D6 | Category-aware retrieval | Q0/Q1 on selected representations; consider Q2/Q3/Q4 under their existing priorities; reuse product vectors when possible |
 | D7 | Sparse–dense comparison (E2.2/E2.4) | Controlled matched-field comparisons and independently optimized comparisons; reuse saved outputs |
 
+D0 checkpoint and CPU feasibility checks are verified. The catalog-wide token-length and retained-field audit (§4.2), the attribute audit (§4.3), the approximately 1,000-product pilot, and a consolidated model-card and license record remain deferred. The full-catalog run provides measured encoding costs. It leaves token retention, representative length effects and peak memory open.
+
+The D1 F1 and four D2 F2 catalog indexes are complete and cache-validated. The [run record](../project_status.md#dense-catalog-encoding) gives performance and test evidence. D1 still requires a validation retrieval smoke run. D2 still requires validation retrieval, quality and latency comparison, and shortlisting. Held-out evaluation remains reserved for the locked system.
+
 After D2 retain a quality-oriented and an efficiency-oriented candidate using validation quality, latency and resource measurements. Reassess after D3. If the same model leads both criteria, retain a distinct useful alternative for the F5 check where feasible. Expand model/representation comparisons only if rankings change materially or an observed limitation warrants it. D4 uses one primary model; targeted transfer checks on the second are optional. D7 must distinguish matched underlying fields from independently optimized configurations, with equivalent query-information settings. Reuse F1 or F2 sparse references where settings match. Report overlap and complementary retrieval errors where useful for hybrid design.
 
-Budget: D1–D4 require 10–11 unique full-catalog encodings (depending on reuse of F1); D5 adds approximately 2–5, giving 12–16 if all planned variants run. D6 query-only changes do not require new product embeddings. This is a planning estimate, not a commitment to exhaustive runs. Use D0 throughput and memory to set the actual budget; prioritize a working baseline and the core F2/F5 comparisons. Document any deferred or reduced runs. Optional optimizations must not block supervised adaptation and the complete pipeline.
+Budget: D1–D4 require 10–11 unique full-catalog encodings (depending on reuse of F1); D5 adds approximately 2–5, giving 12–16 if all planned variants run. D6 query-only changes do not require new product embeddings. This is a planning estimate, not a commitment to exhaustive runs. Use measured D1/D2 encoding throughput and planned memory measurements to set the remaining budget; prioritize a working baseline and the core F2/F5 comparisons. Document any deferred or reduced runs. Optional optimizations must not block supervised adaptation and the complete pipeline.
 
 ## 7. Evaluation and selection
 
@@ -102,9 +106,9 @@ Use the general retrieval shortlisting criteria and quality–efficiency frontie
 
 CPU-first on the verified Intel macOS/Python 3.11 environment; GPU is optional, not assumed. Verify neural dependencies before large runs. Measure offline encoding throughput/time, index construction and load time separately, matrix payload, serialized size, and model/index memory; measure RSS and peak memory for shortlisted configurations. Record batch size, precision, input lengths, model revision, software, hardware and thread settings. Pilot batch sizes under memory constraints. Benchmark online single-query latency including query construction, tokenization, encoding, normalization, search and top-K, excluding model/index loading and offline encoding. Do not cache query embeddings in timed runs. Use the existing warmup/pass protocol (10 warmups, 5 shuffled passes) and report p50/p95. Supplied category prediction cost is excluded and must be identified as such.
 
-Proposed runner: `scripts/run_dense.py`, configurations under `configs/dense/`, outputs under `results/dense/`. Preserve the existing nine-artifact result contract (config, dataset, environment, predictions, query metrics, aggregate metrics, retrieval summary, benchmark, latency). Save reusable product embeddings and aligned IDs as NumPy arrays with metadata. Cache identity includes catalog fingerprint and order, checkpoint/revision, tokenizer and prompts, pooling, fields, serialization/filtering, truncation, normalization and dtype; reject incompatible or incomplete caches. Record cache reuse separately from actual encoding cost. Query embeddings may be reused for untimed evaluation only when their full configuration matches. Keep large generated arrays outside version control.
+The offline encoding runner and reusable caches are implemented as described in the [architecture](../architecture.md#dense-catalog-encoding). The planned evaluation runner is `scripts/run_dense.py`, with configurations under `configs/dense/` and evaluation outputs under `results/dense/`. Preserve the existing nine-artifact result contract (config, dataset, environment, predictions, query metrics, aggregate metrics, retrieval summary, benchmark, latency). Save reusable product embeddings and aligned IDs as NumPy arrays with metadata. Cache identity includes catalog fingerprint and order, checkpoint/revision, tokenizer and prompts, pooling, fields, serialization/filtering, truncation, normalization and dtype; reject incompatible or incomplete caches. Record cache reuse separately from actual encoding cost. Query embeddings may be reused for untimed evaluation only when their full configuration matches. Keep large generated arrays outside version control.
 
-Test ID alignment, normalization, exact score correctness, deterministic ties including nonpositive scores, persistence/cache mismatch handling, missing metadata, and compatibility with the shared evaluator. Run a small integration smoke test before full catalog encoding. Implementation details and exact config schema remain to be designed.
+The encoder, catalog runner, cache validation and exact scoring and ranking have unit and smoke-test coverage. Verify the planned evaluation runner against the shared evaluator and the nine-artifact contract with a small validation retrieval smoke test before running the full D1/D2 validation comparison. Online latency, model and index RSS, and peak memory remain pending.
 
 ## 9. Handoff and deferred work
 

@@ -2,6 +2,7 @@
 
 import csv
 import json
+from dataclasses import dataclass
 from itertools import pairwise
 from math import isfinite
 from pathlib import Path
@@ -11,22 +12,36 @@ import pandas as pd
 
 from ..data import fingerprint, load_dataset
 from ..evaluation.evaluator import evaluate_retrieval
-from ..evaluation.relevance import build_qrels
+from ..evaluation.relevance import Qrels, build_qrels
 from ..evaluation.validation import validate_metric_results, validate_predictions
 from .fusion import Ranking
 
-_SOURCE_RUNS = {
-    "sparse": ("s3_bm25_f6_v_p5b", "s3_bm25_f7_p5b", "s3_bm25_f4_p5b"),
-    "dense": ("d4_e5_f6", "d4_e5_f7", "d3_e5_f5", "d1_minilm_f1"),
+HYBRID_PAIRS = {
+    "H1": ("s3_bm25_f6_v_p5b", "d4_e5_f6"),
+    "H2": ("s3_bm25_f6_v_p5b", "d4_e5_f7"),
+    "H3": ("s3_bm25_f7_p5b", "d4_e5_f6"),
+    "H4": ("s3_bm25_f7_p5b", "d3_e5_f5"),
+    "H5": ("s3_bm25_f4_p5b", "d1_minilm_f1"),
 }
-_EVALUATION = {
+SOURCE_DEPTHS = (50, 100, 200, 500)
+HYBRID_EVALUATION = {
     "split": "validation",
     "retrieval_depth": 500,
     "retrieval_cutoffs": [10, 20, 50, 100, 200, 500],
     "ranking_cutoffs": [5, 10, 20],
-    "pool_sizes": [50, 100, 200, 500],
+    "pool_sizes": list(SOURCE_DEPTHS),
 }
 _METRIC_KEYS = ["query_id", "query_group_id", "split", "metric", "k", "pool_size"]
+
+
+@dataclass
+class HybridInputs:
+    sources: dict[str, dict[int, Ranking]]
+    validation: pd.DataFrame
+    qrels: Qrels
+    catalog_ids: set[int]
+    dataset: dict
+    source_runs: dict
 
 
 def load_hybrid_rankings(
@@ -37,12 +52,22 @@ def load_hybrid_rankings(
     Each ranking preserves the full saved prefix so callers can slice both arrays
     at different source depths without opening the artifacts again.
     """
+    return load_hybrid_inputs(
+        configs_dir=configs_dir, results_dir=results_dir, data_dir=data_dir, splits_dir=splits_dir
+    ).sources
+
+
+def load_hybrid_inputs(
+    *, configs_dir: Path, results_dir: Path, data_dir: Path, splits_dir: Path
+) -> HybridInputs:
+    """Load validated source rankings together with evaluation inputs and provenance."""
     products, queries, labels = load_dataset(data_dir, splits_dir)
     validation = queries.loc[queries["split"].eq("validation")]
     query_ids = set(validation["query_id"])
     catalog_ids = set(products["product_id"])
     validation_labels = labels.loc[labels["query_id"].isin(query_ids)]
-    qrels = build_qrels(validation_labels)
+    judged_qrels = build_qrels(validation_labels)
+    qrels = {query_id: judged_qrels.get(query_id, {}) for query_id in query_ids}
     expected_dataset = {
         "n_products": len(products),
         "n_queries": len(queries),
@@ -62,23 +87,25 @@ def load_hybrid_rankings(
         },
     }
 
-    depth = _EVALUATION["retrieval_depth"]
+    depth = HYBRID_EVALUATION["retrieval_depth"]
     # Retrieval eligibility depends only on the validation judgments, even for empty lists.
     expected_metrics = evaluate_retrieval(
         {query_id: [] for query_id in query_ids},
         validation,
-        {query_id: qrels.get(query_id, {}) for query_id in query_ids},
+        qrels,
         catalog_ids,
         config_id="hybrid_source",
         retrieval_depth=depth,
-        retrieval_cutoffs=_EVALUATION["retrieval_cutoffs"],
-        ranking_cutoffs=_EVALUATION["ranking_cutoffs"],
-        pool_sizes=_EVALUATION["pool_sizes"],
+        retrieval_cutoffs=HYBRID_EVALUATION["retrieval_cutoffs"],
+        ranking_cutoffs=HYBRID_EVALUATION["ranking_cutoffs"],
+        pool_sizes=HYBRID_EVALUATION["pool_sizes"],
     )
     expected_eligibility = expected_metrics.set_index(_METRIC_KEYS)["eligible"].sort_index()
 
     sources = {}
-    for family, config_ids in _SOURCE_RUNS.items():
+    source_runs = {}
+    for column, family in enumerate(("sparse", "dense")):
+        config_ids = dict.fromkeys(pair[column] for pair in HYBRID_PAIRS.values())
         for config_id in config_ids:
             run = results_dir / family / config_id
             try:
@@ -93,7 +120,7 @@ def load_hybrid_rankings(
                     or config["method"] != method
                     or config.get("query_representation", {"method": "original"})
                     != {"method": "original"}
-                    or config["evaluation"] != _EVALUATION
+                    or config["evaluation"] != HYBRID_EVALUATION
                 ):
                     raise ValueError(
                         "Source configuration differs from the protocol or repository."
@@ -136,15 +163,16 @@ def load_hybrid_rankings(
                         "median_candidates": float(np.median(lengths)),
                         "n_queries_below_k": {
                             str(k): int((lengths < k).sum())
-                            for k in _EVALUATION["retrieval_cutoffs"]
+                            for k in HYBRID_EVALUATION["retrieval_cutoffs"]
                         },
                     }.items()
                 ):
                     raise ValueError("Prediction depths disagree with retrieval summary.")
                 sources[config_id] = rankings
+                source_runs[config_id] = {"directory": str(run.resolve()), "config": config}
             except (OSError, ValueError, TypeError, KeyError, OverflowError, csv.Error) as exc:
                 raise ValueError(f"{run}: {exc}") from exc
-    return sources
+    return HybridInputs(sources, validation, qrels, catalog_ids, expected_dataset, source_runs)
 
 
 def _read_rankings(
@@ -174,7 +202,7 @@ def _read_rankings(
             product_ids[query_id].append(product_id)
             scores[query_id].append(value)
 
-    depth = _EVALUATION["retrieval_depth"]
+    depth = HYBRID_EVALUATION["retrieval_depth"]
     validate_predictions(product_ids, query_ids, catalog_ids, depth)
     for query_id, ids in product_ids.items():
         if method == "dense" and len(ids) != depth:

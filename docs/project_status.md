@@ -200,6 +200,19 @@ All five queued D3/D4 runs completed and passed artifact and cache verification.
 
 The provisional shortlist is **E5 F7** as the balanced candidate, **E5 F5** as the category-independent alternative, **E5 F6** as the retrieval-quality reference, **MiniLM F1** as the efficiency baseline, and **BGE F2** as a reserve. Further MS MARCO experiments are discontinued. Its D2 results remain available for comparison. [Shortlist rationale](experiments/03_dense_retrieval.md#113-provisional-shortlist)
 
+## Train retrieval preparation
+
+The train-only retrieval export completed successfully for all four configured retrievers. Each covered all 289 fixed training queries against the full catalog at a requested depth of 1,000. The relocated output under `results/train_retrieval/` contains 2,312 CSV files, four per-retriever summaries and a root summary. Each retriever exported 149,524 judged scores separately from its candidates. [Artifact layout and run command](architecture.md#train-retrieval-preparation) · [Root summary](../results/train_retrieval/summary.json)
+
+| Retriever | Candidates | Confirmed irrelevant candidates | Queries with confirmed irrelevant |
+|---|---:|---:|---:|
+| BM25 F4 P5b | 242,497 | 15,766 | 235/289 |
+| BM25 F6-V P5b | 266,198 | 12,778 | 237/289 |
+| E5 F6 | 289,000 | 10,809 | 231/289 |
+| MiniLM F1 | 289,000 | 12,417 | 230/289 |
+
+Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges from .351 to .518. The export keeps unjudged candidates separate from confirmed negatives. Training and negative sampling remain pending.
+
 ## Remaining work and dependencies
 
 S1, S2 including F7, Q1, P1–P3 and the reduced P5 transfers are complete. Provisional sparse baselines have been selected. The [pipeline-first amendment](experimental_protocol.md#710-experimental-scope-and-execution) prioritizes a complete search system and measures the marginal contribution of sparse optimization to end-to-end results.

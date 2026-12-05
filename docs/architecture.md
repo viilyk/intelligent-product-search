@@ -98,3 +98,19 @@ Metadata records the raw catalog fingerprint, ordered representation fields, pin
 The runner requires an existing matching catalog cache and validates it before loading the query encoder. It uses Q0 via the shared query representation helper and writes the same nine artifacts as the sparse runner, including ranked predictions with cosine scores. Every timed call rebuilds query text and performs fresh single-query inference and exact top-K. Index and model loading are timed separately from the 10 warmups and five shuffled measurement passes. `benchmark.json` records the historical encoding metadata as `catalog_encoding`, index load time as `index_load_seconds` and a null `index_build_seconds` for cache reuse. Memory figures cover the index and model tensor payload. RSS and transient allocation peaks remain separate measurements.
 
 `scripts/run_dense_d3_d4.py` invokes the catalog and validation runners in the [temporary D3/D4 order](experiments/03_dense_retrieval.md#temporary-d3d4-execution-order). It skips result directories with all nine artifacts and a matching configuration snapshot. Existing partial or mismatched results are preserved and reported as failures. Later configurations continue after an encoding or evaluation failure. The queue exits nonzero if any configuration failed.
+
+## Train retrieval preparation
+
+`scripts/prepare_train_retrieval.py` uses the frozen WANDS loader and sends only train query text to the retrievers. It retrieves against the full catalog before attaching cleaned train judgments. The default pool is top 1,000 per query and retriever. BM25 retains its positive-score rule and can return fewer candidates. Dense ranking retains finite nonpositive scores. Candidate ranks are one-based full-catalog retrieval ranks.
+
+The default inputs are BM25 F4 P5b, BM25 F6-V P5b, E5 F6 and all-MiniLM F1. The dense defaults use the strongest observed completed Strict R-cap@50 point estimate per encoder (.62224675 and .55792700). MiniLM F5 rounds to the same score and had a slightly lower unrounded point estimate (.55792480). These are preparation defaults. The experimental shortlist remains provisional. Repeat `--config PATH` to replace the defaults and select other field settings. Dense configurations require a matching existing catalog cache. Sparse indexes are built in memory when the run needs to score queries.
+
+```bash
+caffeinate -i env HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false \
+  .venv/bin/python -u scripts/prepare_train_retrieval.py --judged-scores \
+  >> train_retrieval.log 2>&1
+```
+
+Artifacts default to `results/train_retrieval/<config_id>/queries/<query_id>/`. Each query directory is published atomically and contains `candidates.csv`, checksummed metadata, and optional `judged_scores.csv`. The latter exports scores for every cleaned judged train pair from the same score vector, including pairs outside the candidate pool. It carries no rank. Candidate labels are Exact, Partial, Irrelevant or Unjudged. Only Irrelevant contributes to confirmed negative counts and overlap.
+
+Repeat the same command after an interruption. The script checks the configuration, fingerprints and query artifact checksums and resumes missing queries. It preserves conflicting artifacts and reports failures. Use a separate `--output-dir` to retain a different pool size or export setting. Per-retriever summaries include candidate and label counts, per-query confirmed irrelevant counts, query coverage, runtime and bytes. The root summary reports overlap among successfully completed retrievers requested in that invocation, using confirmed irrelevant `(query_id, product_id)` pairs. Rerunning the default command recalculates overlap across all four without rescoring completed queries.

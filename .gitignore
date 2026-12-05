@@ -41,5 +41,6 @@ models/
 Thumbs.db
 # Generated dense catalog indexes
 /results/dense/catalog_indexes/
+/results/train_retrieval/
 
 *.log

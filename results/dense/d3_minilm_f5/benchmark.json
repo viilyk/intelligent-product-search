@@ -1,0 +1,52 @@
+{
+    "index_build_seconds": null,
+    "index_load_seconds": 0.21900817300775088,
+    "model_init_seconds": 0.5718652380019194,
+    "catalog_cache_reused": true,
+    "catalog_encoding": {
+        "config_id": "d3_minilm_f5",
+        "serialization_seconds": 1.4813170690031257,
+        "model_load_seconds": 2.9317078669992043,
+        "encoding_seconds": 2511.0728812390007,
+        "products_per_second": 17.121765091416272,
+        "product_count": 42994,
+        "embedding_bytes": 66038784,
+        "software": {
+            "python": "3.11.9",
+            "numpy": "1.26.4",
+            "pandas": "2.3.3",
+            "torch": "2.2.2",
+            "transformers": "4.44.2",
+            "sentence-transformers": "3.1.1"
+        },
+        "platform": "macOS-13.6.7-x86_64-i386-64bit",
+        "logical_cpu_count": 4,
+        "thread_environment": {
+            "OMP_NUM_THREADS": null,
+            "MKL_NUM_THREADS": null,
+            "OPENBLAS_NUM_THREADS": null,
+            "VECLIB_MAXIMUM_THREADS": null,
+            "NUMEXPR_NUM_THREADS": null,
+            "TOKENIZERS_PARALLELISM": "false"
+        }
+    },
+    "latency": {
+        "retrieval_depth": 500,
+        "n_warmup": 10,
+        "n_passes": 5,
+        "seed": 42,
+        "n_measurements": 480,
+        "mean_ms": 12.919040477083334,
+        "p50_ms": 12.921163,
+        "p95_ms": 14.695997249999998,
+        "min_ms": 10.879711,
+        "max_ms": 15.813323
+    },
+    "memory": {
+        "index_array_bytes": 66382736,
+        "index_estimated_bytes": 66383096,
+        "index_serialized_bytes": 66385109,
+        "model_tensor_bytes": 90861056,
+        "retriever_estimated_bytes": 157244152
+    }
+}

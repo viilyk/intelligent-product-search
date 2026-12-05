@@ -1,7 +1,7 @@
 # Pretrained Dense Retrieval Experimental Protocol
 
 **Date:** 2026-12-04  
-**Status:** D1/D2 catalog encoding and validation complete. E5 and all-MiniLM are provisionally shortlisted for D3. D0 audits remain pending.
+**Status:** The D1–D4 validation runs are complete. The [post-D4 shortlist](#113-provisional-shortlist) remains provisional pending the representation audits.
 
 ## 1. Scope
 
@@ -93,6 +93,22 @@ D0 checkpoint and CPU feasibility checks are verified. The catalog-wide token-le
 The D1 F1 and four D2 F2 catalog indexes are complete and cache-validated. Validation retrieval and efficiency measurements are recorded in the [D1/D2 validation report](#10-d1d2-validation-report). Held-out evaluation remains reserved for the locked system.
 
 After D2 retain a quality-oriented and an efficiency-oriented candidate using validation quality, latency and resource measurements. Reassess after D3. If the same model leads both criteria, retain a distinct useful alternative for the F5 check where feasible. Expand model/representation comparisons only if rankings change materially or an observed limitation warrants it. D4 uses one primary model; targeted transfer checks on the second are optional. D7 must distinguish matched underlying fields from independently optimized configurations, with equivalent query-information settings. Reuse F1 or F2 sparse references where settings match. Report overlap and complementary retrieval errors where useful for hybrid design.
+
+### Temporary D3/D4 execution order
+
+The five configurations below ran in this order. The three E5 field-composition runs proceeded before D3 results were reviewed. See the [D3/D4 validation report](#11-d3d4-validation-report) for the outcome.
+
+| Priority | Configuration | Product representation |
+|---:|---|---|
+| 1 | `d3_e5_f5` | E5 F5 |
+| 2 | `d3_minilm_f5` | all-MiniLM F5 |
+| 3 | `d4_e5_f4` | E5 F4 |
+| 4 | `d4_e5_f7` | E5 F7 |
+| 5 | `d4_e5_f6` | E5 F6 |
+
+All five retain the existing R1 field serialization, pinned checkpoint settings, original Q0 queries, CPU batch size 16 and frozen validation protocol. R1 retains feature keys and values in stored order for F5 and F6. Each configuration completes catalog encoding or cache reuse before validation evaluation begins. The queue retains completed results, reports failures and attempts subsequent configurations.
+
+The paired MiniLM F1/F2 representation comparison is now reported in §11.2. Retrieval error analysis, sparse–dense complementarity and candidate overlap, the tokenization and truncation audit (§4.2), and the product attribute audit (§4.3) remain pending. Held-out evaluation remains reserved for the locked system.
 
 Budget: D1–D4 require 10–11 unique full-catalog encodings (depending on reuse of F1); D5 adds approximately 2–5, giving 12–16 if all planned variants run. D6 query-only changes do not require new product embeddings. This is a planning estimate, not a commitment to exhaustive runs. Use measured D1/D2 encoding throughput and planned memory measurements to set the remaining budget; prioritize a working baseline and the core F2/F5 comparisons. Document any deferred or reduced runs. Optional optimizations must not block supervised adaptation and the complete pipeline.
 
@@ -227,4 +243,63 @@ Each dense index occupies 63.31 MiB on disk including IDs and metadata. The late
 - **E5-small-v2 for the quality-oriented F5 check.** E5 had the highest D2 Strict Recall at 100, 200 and 500 and the highest Oracle NDCG@10 at pools 50, 100 and 200. Its observed p95 was 25.096 ms compared with BGE's 27.154 ms. BGE had the higher Strict R-cap@50 point estimate (.5859 versus .5796). The E5-minus-BGE interval was [−.0275, .0132], leaving their primary-metric ordering unresolved.
 - **all-MiniLM-L6-v2 for the efficiency-oriented F5 check.** On matched F2 inputs it had the lowest observed dense p50 and p95 (13.588 and 15.152 ms) and the fastest catalog encoding (24.62 products/s versus 10.92 for E5). Its Strict R-cap@50 was .5545 versus .5544 for F2 BM25. The E5-minus-MiniLM primary difference was +.0250 with CI [−.0159, .0600].
 
-The shortlist gives D3 two candidates with different observed quality and cost profiles. Reassess both on matched F5/R1/Q0 inputs. F5 transfer, the representation audits, and memory measurements remain open. Final pipeline selection and held-out evaluation remain pending.
+This was the shortlist entering D3. The matched F5/R1/Q0 results and updated provisional roles are reported in §11.
+
+## 11. D3/D4 validation report
+
+The five queued configurations completed catalog encoding and validation with unchanged R1 serialization, Q0, pinned checkpoints and CPU batch size 16. Each run has nine evaluation artifacts, 48,000 ranked predictions, 4,416 per-query metric rows, 46 aggregates and 480 latency measurements. Reaggregation, latency percentiles, prediction order and catalog membership were checked against the saved rows. Evaluation settings, dataset fingerprints, query groups and eligibility matched across the comparisons. All ten D1–D4 caches passed checksum, exact ID order, shape, dtype and unit-norm checks. The D3/D4 queue log records five successful saves and evaluations, two tokenizer deprecation warnings and zero failures. [Validation artifacts](../../results/dense/) · [D3/D4 queue log](../../dense_d3_d4.log)
+
+### 11.1. Effectiveness and efficiency
+
+Metrics are validation query-macro averages. Strict metrics use 76 eligible queries. Broad Recall, Judged and NDCG use all 96 validation queries. Oracle NDCG@10 columns use candidate pools of 50, 100, 200 and 500. Latency is single-query CPU top-500 retrieval with ten warmups and five shuffled passes. Encoding time covers inference and normalization for 42,994 products. The validation runs reused the saved indexes. D1/D2 measurements are in §10.
+
+| Configuration | Strict R-cap@50 | Strict Recall@50 | Broad Recall@50 | Judged@50 | Full NDCG@10 | Oracle 50 | Oracle 100 | Oracle 200 | Oracle 500 | p50 / p95 (ms) | Encoding (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `d3_e5_f5` | .6153 | .5138 | .2565 | .7360 | .7195 | .9065 | .9229 | .9427 | .9590 | 21.890 / 24.865 | 14,709.55 |
+| `d3_minilm_f5` | .5579 | .4696 | .2385 | .6875 | .6487 | .8752 | .9100 | .9301 | .9521 | 12.921 / 14.696 | 2,511.07 |
+| `d4_e5_f4` | .5914 | .4920 | .2539 | .7317 | .6611 | .8673 | .9061 | .9306 | .9451 | 22.031 / 25.278 | 666.04 |
+| `d4_e5_f7` | .6164 | .5131 | .2610 | .7408 | .7055 | .9067 | .9259 | .9376 | .9587 | 22.920 / 30.060 | 4,239.55 |
+| `d4_e5_f6` | .6222 | .5197 | .2572 | .7348 | .7133 | .9070 | .9240 | .9431 | .9590 | 25.882 / 31.121 | 17,010.30 |
+
+### 11.2. Paired Strict R-cap@50 comparisons
+
+Differences are comparison minus reference, computed before rounding. All pairs share the same 76 eligible queries in 75 groups. The 95% percentile intervals use 10,000 paired query-group resamples, query-level macro averaging and seed 42. The comparisons are exploratory, with unadjusted intervals. An interval spanning zero leaves the direction of the difference unresolved. [Bootstrap protocol](../experimental_protocol.md#92-bootstrap-confidence-intervals)
+
+| Comparison − reference | Difference | 95% paired CI |
+|---|---:|---:|
+| MiniLM F2 − MiniLM F1 | −.0034 | [−.0310, .0234] |
+| MiniLM F5 − MiniLM F2 | +.0034 | [−.0270, .0322] |
+| E5 F5 − E5 F2 | +.0358 | [.0066, .0735] |
+| E5 F7 − E5 F2 | +.0369 | [.0091, .0731] |
+| E5 F6 − E5 F5 | +.0069 | [−.0026, .0187] |
+| E5 F6 − E5 F7 | +.0058 | [−.0172, .0287] |
+| E5 F5 − MiniLM F5 | +.0574 | [.0282, .0869] |
+
+The next table adds the D3/D4 field-matched BM25 comparisons to those in §10.2. The main references use Q0 and P0 with keys and values for feature-bearing variants. The P5b rows show sensitivity to the existing sparse preprocessing variants. F6-V P5b uses the same fields with feature values only. All differences are dense minus BM25.
+
+| Dense configuration | BM25 reference | BM25 Strict R-cap@50 | Difference | 95% paired CI |
+|---|---|---:|---:|---:|
+| E5 F5 | `s2_bm25_f5_kv` | .5601 | +.0553 | [−.0014, .1138] |
+| MiniLM F5 | `s2_bm25_f5_kv` | .5601 | −.0021 | [−.0565, .0564] |
+| E5 F4 | `s2_bm25_f4` | .5264 | +.0650 | [.0115, .1233] |
+| E5 F7 | `s2_bm25_f7` | .5721 | +.0443 | [−.0019, .0932] |
+| E5 F6 | `s2_bm25_f6_kv` | .5867 | +.0355 | [−.0186, .0901] |
+| E5 F4 | `s3_bm25_f4_p5b` | .5656 | +.0257 | [−.0199, .0726] |
+| E5 F7 | `s3_bm25_f7_p5b` | .6277 | −.0113 | [−.0500, .0272] |
+| E5 F6 | `s3_bm25_f6_v_p5b` | .6430 | −.0207 | [−.0627, .0195] |
+
+E5 F5 and F7 had positive paired differences against E5 F2, and E5 F5 had a positive paired difference against MiniLM F5. The incremental F6 differences and both MiniLM field changes remain unresolved. E5 F4's interval was above zero against P0 BM25 and spanned zero against P5b. Every P5b comparison spanned zero.
+
+### 11.3. Provisional shortlist
+
+| Candidate | Provisional role | Rationale |
+|---|---|---|
+| E5 F7 | Balanced candidate | Strict R-cap@50 of .6164 with approximately one quarter of F6's encoding time. The incremental F6 difference remains unresolved. |
+| E5 F5 | Category-independent alternative | Uses no explicit product class or category hierarchy. It has the highest observed dense Full NDCG@10 (.7195) and a positive paired Strict R-cap@50 difference against E5 F2. |
+| E5 F6 | Retrieval-quality reference | Highest observed dense Strict R-cap@50 (.6222) and Strict Recall@50 (.5197), with the highest encoding time and p95. |
+| all-MiniLM F1 | Efficiency baseline | Lowest observed dense encoding time (192.01 s) and a compact representation. Both MiniLM field-change intervals span zero. MiniLM F5 has the lowest observed dense p95. |
+| BGE F2 | Reserve | Strongest D2 primary point estimate (.5859). Its D2 paired difference against E5 F2 remains unresolved. |
+
+Discontinue further MS MARCO experiments and retain its D2 artifacts as a historical comparison. Its F2 Strict R-cap@50 was .5034, with a negative paired difference against F2 BM25 and against each of the other D2 models.
+
+Representation and fine-tuning decisions remain provisional until the tokenization and truncation audit (§4.2) and the product attribute audit (§4.3). Retrieval error analysis and sparse–dense complementarity analysis, including candidate overlap and complementary misses, remain pending. Final pipeline selection and held-out evaluation remain pending.

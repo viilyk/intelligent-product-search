@@ -1,9 +1,10 @@
-"""Evaluate a pinned D1/D2 dense index on the frozen validation split."""
+"""Evaluate a pinned dense index on the frozen validation split."""
 
 import argparse
 import json
 from importlib.metadata import version
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
@@ -190,25 +191,30 @@ def run_experiment(
         }
     )
 
-    output_dir.mkdir(parents=True, exist_ok=False)
-    for name, data in (
-        ("config", config),
-        ("environment", environment),
-        ("dataset", dataset_info),
-        ("benchmark", benchmark),
-        ("retrieval_summary", retrieval_summary),
-    ):
-        (output_dir / f"{name}.json").write_text(
-            json.dumps(data, indent=4, ensure_ascii=False, allow_nan=False) + "\n",
-            encoding="utf-8",
-        )
-    for name, frame in (
-        ("predictions", predictions_df),
-        ("query_metrics", query_metrics),
-        ("aggregate_metrics", aggregate),
-        ("latency", latency_df),
-    ):
-        frame.to_csv(output_dir / f"{name}.csv", index=False)
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=f".{output_dir.name}-", dir=output_dir.parent) as temp:
+        staging = Path(temp)
+        for name, data in (
+            ("config", config),
+            ("environment", environment),
+            ("dataset", dataset_info),
+            ("benchmark", benchmark),
+            ("retrieval_summary", retrieval_summary),
+        ):
+            (staging / f"{name}.json").write_text(
+                json.dumps(data, indent=4, ensure_ascii=False, allow_nan=False) + "\n",
+                encoding="utf-8",
+            )
+        for name, frame in (
+            ("predictions", predictions_df),
+            ("query_metrics", query_metrics),
+            ("aggregate_metrics", aggregate),
+            ("latency", latency_df),
+        ):
+            frame.to_csv(staging / f"{name}.csv", index=False)
+        if output_dir.exists():
+            raise FileExistsError(f"Output directory already exists: {output_dir}")
+        staging.rename(output_dir)
     print(f"Results: {output_dir}", flush=True)
 
 

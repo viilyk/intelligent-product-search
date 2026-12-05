@@ -13,7 +13,7 @@ from intelligent_product_search.retrieval.dense_config import catalog_cache_iden
 from intelligent_product_search.retrieval.dense_persistence import save_index
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIGS = sorted((ROOT / "configs/dense").glob("d[12]_*.json"))
+CONFIGS = sorted((ROOT / "configs/dense").glob("d[1-4]_*.json"))
 
 
 @pytest.fixture
@@ -141,6 +141,23 @@ def test_dense_validation_cli(runner, tmp_path, monkeypatch, config_path):
     assert latency["query_id"].tolist() == [10, 20] * 5
     with pytest.raises(FileExistsError):
         runner["main"]()
+
+    if config["config_id"] == "d3_e5_f5":
+        second_output = tmp_path / "interrupted"
+        monkeypatch.setattr(sys, "argv", [*sys.argv[:-1], str(second_output)])
+        to_csv = pd.DataFrame.to_csv
+
+        def fail_final_write(frame, path, **kwargs):
+            if path.name == "latency.csv":
+                raise OSError("disk write failed")
+            to_csv(frame, path, **kwargs)
+
+        monkeypatch.setattr(pd.DataFrame, "to_csv", fail_final_write)
+        with pytest.raises(OSError, match="disk write failed"):
+            runner["main"]()
+        assert not second_output.exists()
+        assert not list(tmp_path.glob(".interrupted-*"))
+        assert (output / "predictions.csv").is_file()
 
 
 def test_dense_rejects_nonvalidation_before_loading(runner, tmp_path, monkeypatch):

@@ -12,13 +12,14 @@ def load_config(path: Path) -> dict:
     if config["method"] != "dense" or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", config["config_id"]):
         raise ValueError("Invalid dense method or configuration ID.")
 
-    rep_id = {"D1": "F1", "D2": "F2"}.get(config["experiment_id"])
-    if rep_id is None or config["representation"] != {
+    allowed = {"D1": {"F1"}, "D2": {"F2"}, "D3": {"F5"}, "D4": {"F1", "F4", "F6", "F7"}}
+    rep_id = config["representation"]["id"]
+    if rep_id not in allowed.get(config["experiment_id"], ()) or config["representation"] != {
         "id": rep_id,
         "fields": list(REPRESENTATION_FIELDS[rep_id]),
         "serialization": "R1",
     }:
-        raise ValueError("Expected the D1/F1 or D2/F2 R1 representation.")
+        raise ValueError("Expected the ordered R1 fields for the dense experiment.")
     if config["query_representation"] != {"method": "original"}:
         raise ValueError("Expected Q0 query representation.")
     if config["encoding"] != {

@@ -24,7 +24,8 @@ def runner():
 
 def test_dense_configs(runner):
     configs = [
-        runner["load_config"](path) for path in sorted((ROOT / "configs/dense").glob("*.json"))
+        runner["load_config"](path)
+        for path in sorted((ROOT / "configs/dense").glob("d[12]_*.json"))
     ]
     assert [c["representation"]["id"] for c in configs] == ["F1", "F2", "F2", "F2", "F2"]
     assert configs[0]["encoder"] == configs[3]["encoder"]
@@ -207,3 +208,48 @@ def test_catalog_cli_batches_and_resumes_after_failure(runner, tmp_path, monkeyp
     captured = capsys.readouterr()
     assert captured.out.count("reused validated cache") == 2
     assert "model unavailable" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("name", "source", "expected_text"),
+    [
+        ("d3_e5_f5", "d2_e5_f2", "Desk Solid oak Color Brown Width 24"),
+        ("d3_minilm_f5", "d2_minilm_f2", "Desk Solid oak Color Brown Width 24"),
+        ("d4_e5_f4", "d2_e5_f2", "Desk Furniture Office Home Desks"),
+        ("d4_e5_f7", "d2_e5_f2", "Desk Solid oak Furniture Office Home Desks"),
+        ("d4_e5_f6", "d2_e5_f2", "Desk Solid oak Color Brown Width 24 Furniture Office Home Desks"),
+    ],
+)
+def test_rich_catalog_config_serialization_and_cache_reuse(
+    runner, tmp_path, name, source, expected_text
+):
+    configs = ROOT / "configs/dense"
+    config = runner["load_config"](configs / f"{name}.json")
+    baseline = runner["load_config"](configs / f"{source}.json")
+    for key in ("encoder", "encoding", "evaluation", "query_representation"):
+        assert config[key] == baseline[key]
+    products = pd.DataFrame(
+        {
+            "product_id": [3],
+            "product_name": ["Desk"],
+            "product_description": ["Solid oak"],
+            "product_features": ["Color: Brown|Width: 24"],
+            "product_class": ["Furniture|Office"],
+            "category hierarchy": ["Home / Desks"],
+        }
+    )
+    calls = []
+
+    def factory(settings, *, device):
+        assert settings == baseline["encoder"]
+        assert device == "cpu"
+
+        def encode_documents(texts):
+            calls.extend(texts)
+            return np.ones((len(texts), settings["dimensions"]), dtype=np.float32)
+
+        return SimpleNamespace(encode_documents=encode_documents)
+
+    for _ in range(2):
+        runner["encode_catalog"](config, products, "fixture", tmp_path, factory)
+    assert calls == [expected_text]

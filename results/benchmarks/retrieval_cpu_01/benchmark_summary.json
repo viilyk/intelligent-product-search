@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "mode": "full",
+  "requested_thread_environment": {
+    "OMP_NUM_THREADS": "2",
+    "MKL_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "VECLIB_MAXIMUM_THREADS": "2",
+    "TOKENIZERS_PARALLELISM": "false"
+  },
+  "requested_pytorch_threads": {
+    "intra_op": 2,
+    "inter_op": 1
+  },
+  "target_machine": {
+    "physical_cores": 2,
+    "logical_cores": 4
+  },
+  "configurations": [
+    {
+      "config_id": "h2_l500_a50_rrf_k60",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.6694158800205026,
+      "p50_ms": 22.973458,
+      "p95_ms": 25.814087699999998,
+      "initialized_rss_bytes": 614477824,
+      "online_peak_rss_bytes": 662335488
+    },
+    {
+      "config_id": "h2_l200_a50_rrf_k60",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.666238858945443,
+      "p50_ms": 22.523123,
+      "p95_ms": 25.613155850000002,
+      "initialized_rss_bytes": 615690240,
+      "online_peak_rss_bytes": 672813056
+    },
+    {
+      "config_id": "h2_l100_a50_rrf_k30",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.6647795751997801,
+      "p50_ms": 22.470937,
+      "p95_ms": 25.506946699999997,
+      "initialized_rss_bytes": 613871616,
+      "online_peak_rss_bytes": 668020736
+    },
+    {
+      "config_id": "h1_l50_a75_score",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.6578650875288009,
+      "p50_ms": 22.211083000000002,
+      "p95_ms": 25.116845899999998,
+      "initialized_rss_bytes": 612675584,
+      "online_peak_rss_bytes": 660979712
+    },
+    {
+      "config_id": "h2_l200_a50_score",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.6660293224672095,
+      "p50_ms": 22.638920499999998,
+      "p95_ms": 25.725011799999997,
+      "initialized_rss_bytes": 612786176,
+      "online_peak_rss_bytes": 654569472
+    },
+    {
+      "config_id": "h1_l500_a50_rrf_k30",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.666180013359987,
+      "p50_ms": 22.9942845,
+      "p95_ms": 26.159925649999998,
+      "initialized_rss_bytes": 612868096,
+      "online_peak_rss_bytes": 661827584
+    },
+    {
+      "config_id": "h5_l200_a50_rrf_k60",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.5976198988364224,
+      "p50_ms": 13.672945,
+      "p95_ms": 15.619682899999999,
+      "initialized_rss_bytes": 538333184,
+      "online_peak_rss_bytes": 548335616
+    },
+    {
+      "config_id": "s3_bm25_f6_v_p5b_l50",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.6429854917381194,
+      "p50_ms": 0.3872145,
+      "p95_ms": 1.7954541499999996,
+      "initialized_rss_bytes": 458559488,
+      "online_peak_rss_bytes": 458612736
+    },
+    {
+      "config_id": "s3_bm25_f4_p5b_l50",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.565648350525883,
+      "p50_ms": 0.255251,
+      "p95_ms": 0.5838355499999996,
+      "initialized_rss_bytes": 366768128,
+      "online_peak_rss_bytes": 366821376
+    },
+    {
+      "config_id": "d4_e5_f6_l50",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.6222467547387998,
+      "p50_ms": 21.363629500000002,
+      "p95_ms": 23.734122649999996,
+      "initialized_rss_bytes": 513429504,
+      "online_peak_rss_bytes": 572067840
+    },
+    {
+      "config_id": "d1_minilm_f1_l50",
+      "status": "ok",
+      "completed_phases": [
+        "parity",
+        "end_to_end",
+        "components",
+        "rss"
+      ],
+      "strict_rcap50": 0.5579269959849541,
+      "p50_ms": 12.875091,
+      "p95_ms": 14.74225965,
+      "initialized_rss_bytes": 515252224,
+      "online_peak_rss_bytes": 517431296
+    }
+  ],
+  "pareto_frontier_config_ids": [
+    "h2_l500_a50_rrf_k60",
+    "h2_l200_a50_rrf_k60",
+    "h2_l100_a50_rrf_k30",
+    "h1_l50_a75_score",
+    "s3_bm25_f6_v_p5b_l50",
+    "s3_bm25_f4_p5b_l50"
+  ],
+  "frontier_scope": "successfully measured selected configurations"
+}

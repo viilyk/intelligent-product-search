@@ -1,0 +1,13 @@
+scope,pass,query_id,latency_ms
+sparse_retrieval,1,0,1.017415
+sparse_retrieval,1,28,0.914891
+sparse_retrieval,1,34,2.612139
+query_encoding,1,0,18.427228
+query_encoding,1,28,18.946557
+query_encoding,1,34,21.724606
+dense_index_search,1,0,4.190221
+dense_index_search,1,28,3.421463
+dense_index_search,1,34,4.03937
+fusion,1,0,0.913569
+fusion,1,28,0.803344
+fusion,1,34,0.9097

@@ -71,6 +71,8 @@ The current roadmap defers supervised bi-encoder development. The general protoc
 | EFF-03 | Model quantization | Reduce inference cost and memory consumption with acceptable quality degradation | Dense, reranking |
 | EFF-04 | FAISS exact search and approximate indexing | Compare measured search cost and ANN recall against the NumPy exact reference | Dense retrieval |
 
+**Retrieval optimization priority after benchmarking.** Query encoding dominated the measured dense and hybrid paths. If CPU latency remains limiting after reranking and pipeline validation, prioritize targeted encoder inference work under EFF-01 and EFF-03. Check ranking parity or validation quality as applicable, and measure direct end-to-end p95 and memory under the same benchmark protocol. EFF-02, EFF-04, parallel retrieval, and the other deferred experiments remain available under their existing revisit conditions. [Retrieval benchmark results](experiments/06_retrieval_results.md#5-unified-cpu-benchmark)
+
 ## 4. Query Understanding and Category-aware Search
 
 The [category-aware protocol](experiments/02_category_aware_search.md) defines Q0–Q4 and records which experiments are deferred. The former sparse CAT notes are retained here as optional methodological extensions. Use train-only evidence for learned class signals and validation for comparison.
@@ -109,7 +111,7 @@ Optional experiments should be prioritized when they:
 
 The held-out test split must not be used to prioritize backlog experiments.
 
-Deferred experiments remain optional even when the protocols define them. Prioritize hybrid retrieval, pretrained cross-encoder reranking, and a working end-to-end search pipeline and demo. Then evaluate targeted supervised improvements before final held-out evaluation. Outside the agreed hybrid grid, use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05)
+Deferred experiments remain optional even when the protocols define them. Hybrid retrieval experimentation is complete. Prioritize pretrained cross-encoder reranking and a working end-to-end search pipeline and demo. Then evaluate targeted supervised improvements before final held-out evaluation. Outside the agreed hybrid grid, use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05)
 
 | Deferred experiment | Priority and revisit condition |
 |---|---|

@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-06  
-**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1–D4 dense catalog encoding and validation are complete. The post-D4 shortlist remains provisional pending representation audits. Train retrieval artifacts are complete. [Hybrid validation](experiments/04_hybrid_retrieval.md) is complete. [Unified CPU retrieval benchmarking](experiments/05_retrieval_benchmarking.md) is implemented and synthetic-tested. Live ranking checks and measurements remain pending.
+**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1–D4 dense catalog encoding and validation are complete. The post-D4 shortlist remains provisional pending representation audits. Train retrieval artifacts are complete. [Retrieval experimentation](experiments/06_retrieval_results.md) is complete, including hybrid validation and unified CPU benchmarking. Pretrained cross-encoder reranking is the next stage.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -217,13 +217,12 @@ Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges f
 
 The [current execution roadmap](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05) prioritizes a working search pipeline.
 
-1. Benchmark the verified hybrid and standalone shortlist using the [unified CPU protocol](experiments/05_retrieval_benchmarking.md).
-2. Evaluate pretrained cross-encoder reranking on fixed pools, starting at 50, with no-reranking references.
-3. Build a working end-to-end search pipeline and demo.
-4. Evaluate targeted supervised improvements based on observed pipeline limitations.
-5. Lock the best-quality and efficiency-oriented configurations, apply the existing final refit protocol where applicable, and perform held-out evaluation.
+1. Evaluate pretrained cross-encoder reranking on fixed top-50 pools from `h2_l500_a50_rrf_k60` (best quality) and `s3_bm25_f6_v_p5b_l50` (efficiency-oriented), with their no-reranking references. Retain `s3_bm25_f4_p5b_l50` as a lightweight reference.
+2. Build a working end-to-end search pipeline and demo.
+3. Evaluate targeted supervised improvements based on observed pipeline limitations.
+4. Lock the final end-to-end configurations, apply the existing final refit protocol where applicable, and perform held-out evaluation.
 
-The [saved hybrid validation run](../results/hybrid/validation/run_manifest.json) records 240 RRF, 60 score fusion, and 28 standalone baseline configurations using seven validated source runs. Candidate pool and overlap statistics are saved alongside the validation metrics. The CPU runner implements live parity checks, sequential hybrid retrieval, dedicated timing and RSS workers, and requested and observable thread reporting. The saved-data parity checks and benchmark series remain to be run. Sparse indexes are currently in memory only. Retrieval error analysis and the D0 tokenization, truncation and attribute audits remain pending for representation decisions.
+The [saved hybrid validation run](../results/hybrid/validation/run_manifest.json) records 240 RRF, 60 score fusion, and 28 standalone baseline configurations using seven validated source runs. Candidate pool and overlap statistics are saved alongside the validation metrics. All 11 configurations passed live ranking parity and completed the [saved CPU benchmark](../results/benchmarks/retrieval_cpu_01/benchmark_summary.json). The selected retrieval configurations are fixed inputs for reranking. Query encoding dominated the dense retrieval path, making encoder inference the leading potential retrieval optimization if pipeline latency warrants it. The hybrid bootstrap inputs are available, while previously computed hybrid intervals remain unverified. [Retrieval results and handoff](experiments/06_retrieval_results.md) Sparse indexes are currently in memory only. Retrieval error analysis and the D0 tokenization, truncation and attribute audits remain pending for representation decisions.
 
 Supervised bi-encoder fine-tuning, negative sampling and hard negative mining, the training query-group learning curve and cross-domain retrieval pretraining are deferred. The train exports remain available. Further fusion and efficiency work has [revisit conditions in the backlog](experiment_backlog.md#5-hybrid-retrieval).
 

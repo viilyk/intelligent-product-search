@@ -1,0 +1,9 @@
+{
+  "sampler": "psutil.Process.memory_info().rss",
+  "target_interval_ms": 10.0,
+  "baseline_rss_bytes": 396005376,
+  "initialized_rss_bytes": 513429504,
+  "initialization_peak_rss_bytes": 513429504,
+  "online_peak_rss_bytes": 572067840,
+  "n_samples": 971
+}

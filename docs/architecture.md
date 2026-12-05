@@ -79,6 +79,10 @@ CSV uses blank cells for absent pool sizes and undefined metrics. JSON rejects n
 
 `scripts/benchmark_retrieval.py` launches a fresh worker for each selected configuration and each phase. It sets CPU environment variables before workers import numerical libraries. The parity phase checks live rankings against saved source prefixes and reconstructed hybrid references. Separate workers record end-to-end timing, component timing, and initialization and process RSS. `HybridRetriever` calls the sparse branch, the dense branch, and fusion sequentially. Dense workers load the validated catalog cache. The [benchmark protocol](experiments/05_retrieval_benchmarking.md) specifies the thread policy, shortlist, and outputs.
 
+## Retrieval handoff to reranking
+
+The validation retrieval stage and unified CPU benchmark are complete. The [retrieval results](experiments/06_retrieval_results.md) fix `h2_l500_a50_rrf_k60` and `s3_bm25_f6_v_p5b_l50` as the top-50 candidate providers for pretrained cross-encoder comparison. The hybrid searches both sources sequentially at depth 500 with equal-weight RRF and smoothing 60. Standalone BM25 F4 P5b remains the lightweight reference. Compare rerankers on identical candidates for a given retrieval configuration and keep the original ranking as the no-reranking control. Final end-to-end pipeline selection remains open.
+
 ## Dense catalog encoding
 
 The [pretrained dense protocol](experiments/03_dense_retrieval.md) defines the experiment sequence. The offline runner supports D1–D4 configurations. It loads the validated WANDS dataset through `load_dataset` and serializes the configured fields in catalog order using `build_product_text`. R1 uses single-space concatenation and skips missing fields. For feature-bearing representations, R1 uses the shared key–value serializer.

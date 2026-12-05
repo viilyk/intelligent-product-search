@@ -1,0 +1,4 @@
+scope,pass,query_id,latency_ms
+end_to_end,1,0,27.54645
+end_to_end,1,28,25.835999
+end_to_end,1,34,31.708878

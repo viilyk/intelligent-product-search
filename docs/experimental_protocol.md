@@ -1368,6 +1368,8 @@ Computational evaluation is divided into two levels.
 
 **Full benchmarking** is performed for configurations considered in global retrieval shortlisting and final pipeline selection.
 
+The [unified CPU retrieval benchmarking protocol](experiments/05_retrieval_benchmarking.md) defines the validation shortlist and the comparable top-50 online workload for sparse, dense, and hybrid retrieval. Its retrieval Pareto frontier uses Strict R-cap@50 and independently measured end-to-end retrieval p95. The final pipeline selection procedure continues to use §8.4.
+
 Full benchmarking includes:
 
 - Repeated latency measurements.

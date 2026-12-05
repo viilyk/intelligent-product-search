@@ -2,10 +2,10 @@ import os
 import platform
 import subprocess
 import sys
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
+
 
 def _run_command(
     args: list[str],
@@ -90,6 +90,8 @@ def _get_git_info(
 
 def collect_environment(
     project_root: Path,
+    *,
+    include_git: bool = True,
 ) -> dict[str, object]:
 
     thread_variables = [
@@ -102,7 +104,7 @@ def collect_environment(
 
     return {
         "timestamp_utc": datetime.now(
-            timezone.utc
+            UTC
         ).isoformat(),
 
         "system": {
@@ -131,5 +133,5 @@ def collect_environment(
             for name in thread_variables
         },
 
-        "git": _get_git_info(project_root),
+        "git": _get_git_info(project_root) if include_git else None,
     }

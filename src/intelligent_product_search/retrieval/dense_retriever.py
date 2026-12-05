@@ -19,17 +19,18 @@ class DenseRetriever:
         self.encoder = encoder
         self.index = index
 
-    def _encode_query(self, query: str) -> np.ndarray:
+    def encode_query(self, query: str) -> np.ndarray:
+        """Encode one raw query for exact index search."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Expected a non-empty query string.")
         return self.encoder.encode_queries([query])[0]
 
     def score(self, query: str) -> np.ndarray:
-        return self.index.score(self._encode_query(query))
+        return self.index.score(self.encode_query(query))
 
     def search(
         self,
         query: str,
         k: int = 50,
     ) -> tuple[np.ndarray, np.ndarray]:
-        return self.index.search(self._encode_query(query), k)
+        return self.index.search(self.encode_query(query), k)

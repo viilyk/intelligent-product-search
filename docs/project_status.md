@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
-**Snapshot:** 2026-12-05  
-**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1–D4 dense catalog encoding and validation are complete. The post-D4 shortlist remains provisional pending representation audits. Train retrieval artifacts are complete. [Hybrid retrieval](experiments/04_hybrid_retrieval.md) is the next stage.
+**Snapshot:** 2026-12-06  
+**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1–D4 dense catalog encoding and validation are complete. The post-D4 shortlist remains provisional pending representation audits. Train retrieval artifacts are complete. [Hybrid validation](experiments/04_hybrid_retrieval.md) is complete. [Unified CPU retrieval benchmarking](experiments/05_retrieval_benchmarking.md) is implemented and synthetic-tested. Live ranking checks and measurements remain pending.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -217,13 +217,13 @@ Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges f
 
 The [current execution roadmap](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05) prioritizes a working search pipeline.
 
-1. Implement and evaluate [hybrid retrieval](experiments/04_hybrid_retrieval.md) on validation.
+1. Benchmark the verified hybrid and standalone shortlist using the [unified CPU protocol](experiments/05_retrieval_benchmarking.md).
 2. Evaluate pretrained cross-encoder reranking on fixed pools, starting at 50, with no-reranking references.
 3. Build a working end-to-end search pipeline and demo.
 4. Evaluate targeted supervised improvements based on observed pipeline limitations.
 5. Lock the best-quality and efficiency-oriented configurations, apply the existing final refit protocol where applicable, and perform held-out evaluation.
 
-The seven source runs have compatible saved validation settings and rankings for the hybrid grid. Implementation still needs frozen-input and catalog membership checks, artifact ingestion, fusion, and comparable live CPU benchmarks with component timings and peak RAM. Sparse indexes are currently in-memory only. Candidate overlap and sparse–dense complementarity will be measured during hybrid validation. Retrieval error analysis and the D0 tokenization, truncation and attribute audits remain pending for representation decisions.
+The [saved hybrid validation run](../results/hybrid/validation/run_manifest.json) records 240 RRF, 60 score fusion, and 28 standalone baseline configurations using seven validated source runs. Candidate pool and overlap statistics are saved alongside the validation metrics. The CPU runner implements live parity checks, sequential hybrid retrieval, dedicated timing and RSS workers, and requested and observable thread reporting. The saved-data parity checks and benchmark series remain to be run. Sparse indexes are currently in memory only. Retrieval error analysis and the D0 tokenization, truncation and attribute audits remain pending for representation decisions.
 
 Supervised bi-encoder fine-tuning, negative sampling and hard negative mining, the training query-group learning curve and cross-domain retrieval pretraining are deferred. The train exports remain available. Further fusion and efficiency work has [revisit conditions in the backlog](experiment_backlog.md#5-hybrid-retrieval).
 

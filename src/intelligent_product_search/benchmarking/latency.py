@@ -1,12 +1,21 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from numbers import Integral
 from time import perf_counter_ns
 from typing import TypeVar
 
 import numpy as np
 
-
 T = TypeVar("T")
+
+
+def query_schedule(
+    n_inputs: int, n_warmup: int, n_passes: int, seed: int
+) -> tuple[np.ndarray, Iterator[np.ndarray]]:
+    """Return warm-up indices and the independently shuffled measured passes."""
+    rng = np.random.default_rng(seed)
+    warmup = rng.choice(n_inputs, size=n_warmup, replace=n_warmup > n_inputs)
+    return warmup, (rng.permutation(n_inputs) for _ in range(n_passes))
+
 
 def measure_latency(
     operation: Callable[[T], object],
@@ -40,13 +49,8 @@ def measure_latency(
             "n_passes must be a positive integer."
         )
 
-    rng = np.random.default_rng(seed)
-
-    for idx in rng.choice(
-        n_inputs,
-        size=n_warmup,
-        replace=n_warmup > n_inputs,
-    ):
+    warmup, passes = query_schedule(n_inputs, n_warmup, n_passes, seed)
+    for idx in warmup:
         operation(inputs[idx])
 
     latencies = np.empty(
@@ -54,8 +58,8 @@ def measure_latency(
         dtype=np.float64,
     )
 
-    for pass_idx in range(n_passes):
-        for input_idx in rng.permutation(n_inputs):
+    for pass_idx, order in enumerate(passes):
+        for input_idx in order:
             item = inputs[input_idx]
 
             start = perf_counter_ns()

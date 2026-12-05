@@ -777,7 +777,7 @@ Hybrid retrieval experiments investigate whether lexical and semantic retrieval 
 
 Hybrid configurations are compared with their individual retrieval components.
 
-Query-dependent fusion may be investigated as an optional extension.
+The [hybrid retrieval protocol](experiments/04_hybrid_retrieval.md) specifies the initial validation grid, benchmarking and shortlisting. Deferred fusion extensions are tracked in the [backlog](experiment_backlog.md#5-hybrid-retrieval).
 
 ### 7.7. Reranking
 
@@ -871,6 +871,18 @@ The earlier plan placed extensive sparse optimization before the complete pipeli
 7. Lock the best-quality and efficiency-oriented configurations, perform the prescribed final refit where applicable, and evaluate on the held-out split.
 
 Targeted optimizations may move earlier when intermediate results justify them. Use limited comparisons tied to a specific limitation and avoid exhaustive factorial searches. P4 and S7 are deferred. S4, S5 and S6 are high-priority deferred sparse experiments. Q2 is a high-priority candidate after a dense baseline is available. Reconsider Q3 and Q4 across dense, hybrid and ranking architectures. Deferred work is optional and should be justified by observed limitations, expected system-level improvements and available time. Sparse baselines remain provisional until final lock. Fixed data splits, evaluation definitions and held-out isolation continue to apply. [Sparse protocol](experiments/01_sparse_retrieval.md#9-experimental-sequence) · [Category-aware protocol](experiments/02_category_aware_search.md)
+
+#### End-to-end execution amendment (2026-12-05)
+
+This amendment supersedes the earlier execution order that placed domain adaptation before hybrid retrieval. Initial sparse and pretrained dense validation experiments are complete. Train retrieval artifacts have been prepared and remain available for supervised work.
+
+1. Evaluate [hybrid retrieval](experiments/04_hybrid_retrieval.md) and shortlist hybrid and individual retrievers.
+2. Evaluate pretrained cross-encoder reranking on fixed pools, starting at 50 candidates, with no-reranking references.
+3. Build a working end-to-end search pipeline and demo.
+4. Evaluate targeted supervised improvements where validation evidence identifies a pipeline limitation.
+5. Lock the best-quality and efficiency-oriented configurations, perform the prescribed final refit where applicable, and evaluate on the held-out split.
+
+Supervised bi-encoder experiments, negative sampling and hard negative mining, the training query-group learning curve and cross-domain pretraining remain deferred. Their experiment definitions and identifiers remain in §§7.4–7.5. Further fusion and retrieval efficiency work follows the [backlog revisit conditions](experiment_backlog.md). Existing splits, eligibility, metrics and selection procedures continue to apply.
 
 ## 8. Model Selection
 

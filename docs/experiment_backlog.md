@@ -53,7 +53,14 @@ Query-aware attribute selection must include the computational cost of the selec
 | TRN-03 | Negative sampling strategies | Improve discrimination between relevant and lexically similar irrelevant products | Supervised bi-encoder |
 | TRN-04 | Catalog expansion and drift | Assess retrieval robustness to changes in the product catalog | Generalization |
 
-Experiments already specified in the active protocol retain their original status. Their inclusion here does not make them optional.
+The current roadmap defers supervised bi-encoder development. The general protocol retains the E3 experiment definitions. Keep the existing train retrieval artifacts for future work.
+
+| Existing ID | Revisit condition |
+|---|---|
+| E3.1–E3.5 | Revisit supervised bi-encoder fine-tuning if validation error analysis and low candidate-pool oracle quality indicate that relevant products are missing despite hybrid retrieval. |
+| TRN-03 / E3.3–E3.4 | Revisit negative sampling and hard negative mining if supervised retrieval is resumed and judged errors show recurring confusable products. Use train judgments and keep unjudged candidates distinct from confirmed negatives. |
+| TRN-01 | Revisit the training query-group learning curve once a supervised baseline exists and the effect of available in-domain supervision is unclear. |
+| TRN-02 | Revisit cross-domain retrieval pretraining if the learning curve or other supervised validation evidence points to limited in-domain supervision or poor generalization. |
 
 ## 3. Neural Inference Efficiency
 
@@ -77,6 +84,20 @@ The [category-aware protocol](experiments/02_category_aware_search.md) defines Q
 | CAT-05 | Study top-k practical class predictions, confidence and abstention. Compare downstream quality and latency with raw-query fallback and the supplied WANDS prediction as separate conditions. |
 | CAT-06 | On fixed candidate pools, compare category-augmented cross-encoder inputs with explicit compatibility features. Use group-aware out-of-fold features in training and measure the incremental online cost. |
 
+## 5. Hybrid Retrieval
+
+The initial grid and sequential execution are specified in the [hybrid retrieval protocol](experiments/04_hybrid_retrieval.md). The following extensions are deferred.
+
+| Deferred experiment | Revisit condition |
+|---|---|
+| Learned fusion | Revisit if validation error analysis shows systematic ordering errors from fixed fusion and training data can support a controlled comparison. |
+| Query-dependent fusion weights | Revisit if distinct query groups show consistent differences in which source contributes relevant products. |
+| Asymmetric source pool depths | Revisit if one source contributes little unique relevance at deeper ranks or dominates latency at the symmetric depths. |
+| Source depth beyond 500 | Revisit if unique relevant yield and oracle quality still rise near the largest source depth and measured costs leave room. |
+| Alternative score normalization methods | Revisit if score distributions or outliers repeatedly suppress useful candidates under Min-Max normalization. |
+| Parallel retrieval execution and further efficiency optimizations | Revisit if live component timings or peak RAM identify a CPU deployment bottleneck. Measure contention, tail latency and memory alongside any speedup. |
+| Additional retriever combinations, including BM25 F2 + E5 F5 | Revisit if the initial combinations leave recurring coverage gaps or a simpler pair could improve the measured quality–cost trade-off. |
+
 ## Experiment Selection Policy
 
 Optional experiments should be prioritized when they:
@@ -88,7 +109,7 @@ Optional experiments should be prioritized when they:
 
 The held-out test split must not be used to prioritize backlog experiments.
 
-Deferred experiments remain optional even when the protocols define them. Prioritize a complete retrieval and ranking pipeline, then test the marginal contribution of targeted optimizations. Intermediate results may justify earlier targeted work. Avoid exhaustive factorial searches. [Current execution roadmap](experimental_protocol.md#710-experimental-scope-and-execution)
+Deferred experiments remain optional even when the protocols define them. Prioritize hybrid retrieval, pretrained cross-encoder reranking, and a working end-to-end search pipeline and demo. Then evaluate targeted supervised improvements before final held-out evaluation. Outside the agreed hybrid grid, use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05)
 
 | Deferred experiment | Priority and revisit condition |
 |---|---|

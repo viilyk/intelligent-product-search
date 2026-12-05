@@ -1,7 +1,7 @@
 # Project Status and Development Handoff
 
 **Snapshot:** 2026-12-05  
-**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1–D4 dense catalog encoding and validation are complete. The post-D4 shortlist remains provisional pending representation audits.
+**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1–D4 dense catalog encoding and validation are complete. The post-D4 shortlist remains provisional pending representation audits. Train retrieval artifacts are complete. [Hybrid retrieval](experiments/04_hybrid_retrieval.md) is the next stage.
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -17,7 +17,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
 | Dense encoding and exact search | Pinned CPU encoder, sequential catalog runner, NumPy persistence, cache validation and exact cosine top-K are implemented and tested. See [dense catalog encoding](#dense-catalog-encoding) for run evidence. The validation runner is implemented and integration-tested with synthetic inputs for all five configurations. The ten configured D1–D4 validation runs are complete. |
-| Further experiments | Reduced P5 and provisional sparse baseline selection are complete. Domain adaptation, hybrid retrieval and reranking follow the pretrained dense work. P4, S4–S7, Q2–Q4, sparse index persistence and advanced sparse pruning remain deferred. |
+| Further experiments | Reduced P5 and provisional sparse baseline selection are complete. Hybrid retrieval and pretrained cross-encoder reranking precede the end-to-end pipeline and demo. Supervised bi-encoder work is deferred. P4, S4–S7, Q2–Q4, sparse index persistence and advanced sparse pruning remain deferred. |
 
 The earlier sparse-stage pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
@@ -211,19 +211,21 @@ The train-only retrieval export completed successfully for all four configured r
 | E5 F6 | 289,000 | 10,809 | 231/289 |
 | MiniLM F1 | 289,000 | 12,417 | 230/289 |
 
-Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges from .351 to .518. The export keeps unjudged candidates separate from confirmed negatives. Training and negative sampling remain pending.
+Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges from .351 to .518. The export keeps unjudged candidates separate from confirmed negatives. Supervised training, negative sampling and hard negative mining are deferred.
 
 ## Remaining work and dependencies
 
-S1, S2 including F7, Q1, P1–P3 and the reduced P5 transfers are complete. Provisional sparse baselines have been selected. The [pipeline-first amendment](experimental_protocol.md#710-experimental-scope-and-execution) prioritizes a complete search system and measures the marginal contribution of sparse optimization to end-to-end results.
+The [current execution roadmap](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05) prioritizes a working search pipeline.
 
-1. Complete the tokenization and truncation audit and the product attribute audit before locking a representation or fine-tuning plan. Complete retrieval error analysis and sparse–dense complementarity analysis, including candidate overlap.
-2. Develop hybrid retrieval.
-3. Develop reranking on controlled candidate pools with no-reranking references.
-4. Run targeted optimizations based on observed system limitations. Intermediate results may justify bringing a targeted step forward.
-5. Lock the best-quality and efficiency-oriented configurations, follow the existing final refit protocol and perform held-out evaluation.
+1. Implement and evaluate [hybrid retrieval](experiments/04_hybrid_retrieval.md) on validation.
+2. Evaluate pretrained cross-encoder reranking on fixed pools, starting at 50, with no-reranking references.
+3. Build a working end-to-end search pipeline and demo.
+4. Evaluate targeted supervised improvements based on observed pipeline limitations.
+5. Lock the best-quality and efficiency-oriented configurations, apply the existing final refit protocol where applicable, and perform held-out evaluation.
 
-The temporary D3/D4 order and the paired MiniLM F1/F2 comparison are complete. D0 representation audits and RSS and peak memory measurements remain pending.
+The seven source runs have compatible saved validation settings and rankings for the hybrid grid. Implementation still needs frozen-input and catalog membership checks, artifact ingestion, fusion, and comparable live CPU benchmarks with component timings and peak RAM. Sparse indexes are currently in-memory only. Candidate overlap and sparse–dense complementarity will be measured during hybrid validation. Retrieval error analysis and the D0 tokenization, truncation and attribute audits remain pending for representation decisions.
+
+Supervised bi-encoder fine-tuning, negative sampling and hard negative mining, the training query-group learning curve and cross-domain retrieval pretraining are deferred. The train exports remain available. Further fusion and efficiency work has [revisit conditions in the backlog](experiment_backlog.md#5-hybrid-retrieval).
 
 P4 and S7 are deferred. S4 BM25 tuning, S5 field weighting and S6 BM25F remain high-priority deferred experiments. Q2 is a high-priority candidate after a dense baseline. Reconsider Q3 and Q4 across dense, hybrid and ranking architectures. Deferred work is optional and depends on observed limitations, expected system-level improvements and available time. Avoid exhaustive factorial searches. Keep sparse configurations provisional, preserve fixed splits and evaluation definitions, and keep held-out data isolated until final evaluation.
 

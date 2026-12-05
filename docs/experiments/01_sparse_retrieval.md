@@ -266,6 +266,8 @@ Under the pipeline-first amendment after P3, reduced P5 and provisional sparse b
 
 Advance a deferred optimization only when observed limitations, expected system-level benefit and available time justify it. Targeted work may move earlier based on intermediate results. Preserve the fixed splits and relevance and evaluation rules, and avoid exhaustive factorial searches. [General execution roadmap](../experimental_protocol.md#710-experimental-scope-and-execution) · [Category-aware protocol](02_category_aware_search.md)
 
+The [2026-12-05 end-to-end execution amendment](../experimental_protocol.md#end-to-end-execution-amendment-2026-12-05) supersedes the earlier execution sequence above. It governs the order of future work and preserves the sparse experimental methodology and historical decisions recorded here.
+
 Promising configurations are retained throughout the experimental sequence to avoid premature exclusion based on small metric differences.
 
 Final sparse retrieval comparison includes effectiveness, computational efficiency, judgment coverage, oracle ranking potential, and query-level error analysis.

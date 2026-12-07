@@ -1,0 +1,11 @@
+{
+  "epoch": 1,
+  "training_seconds": 204.67617144900004,
+  "peak_gpu_allocated_bytes": 1368461312,
+  "peak_gpu_reserved_bytes": 1566572544,
+  "epoch_wall_seconds": 205.589544842,
+  "checkpoint_sha256": "484fa5683e94507f4fe2092d9cfbf75bfacdeb2568bb0c771e919086f096fc47",
+  "loss_sha256": "f9a2ae660e7383c9f3bd2a0be7e4824c1a369bb42814fff58f825e4b9ba7ea96",
+  "state_sha256": "4630ea50e7bb456dcae458c01458f8dd417dcc63b85ef08c0367756c42347e03",
+  "pack_order_sha256": "80b3cbe9d6c479a5dff1c76279e03dbf0cbb75f7162b919a9ee490084ee206c7"
+}

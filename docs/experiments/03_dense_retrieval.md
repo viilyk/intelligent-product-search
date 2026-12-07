@@ -340,7 +340,7 @@ Generate packs with `python scripts/prepare_r4_packs.py`. The output under `resu
 
 ### Completed B2 BF16 run
 
-The Kaggle notebook completed both epochs of mixed sampling on a Tesla T4. It used the pinned category-free E5-small-v2 F5/R1/Q0 setup, 512-token right truncation, full shared-weight fine-tuning, the graded loss above, an AdamW learning rate of 2e-5, and a microbatch of 2 with an effective batch of 16 packs. B2 used 8,708 train-only packs with matched anchors and budgets against the prepared B1 control. Realized hard shares were 49.96% of the Partial lower-grade draws and 47.73% of Irrelevant draws. B1 remains conditional. [Kaggle run](../../notebooks/08_r4_kaggle_training.ipynb) · [Run settings and epoch losses](../../results/r4/r4_b2/)
+The Kaggle notebook completed both epochs of mixed sampling on a Tesla T4. It used the pinned category-free E5-small-v2 F5/R1/Q0 setup, 512-token right truncation, full shared-weight fine-tuning, the graded loss above, an AdamW learning rate of 2e-5, and a microbatch of 2 with an effective batch of 16 packs. B2 used 8,708 train-only packs with matched anchors and budgets against the prepared B1 control. Realized hard shares were 49.96% of the Partial lower-grade draws and 47.73% of Irrelevant draws. B1 was still conditional at this stage. [Kaggle run](../../notebooks/08_r4_bf16_kaggle_history.ipynb) · [Run settings and epoch losses](../../results/r4/r4_b2/)
 
 Training took approximately **25 minutes**, manually observed. This excludes catalog encoding. Both epochs logged 273 updates and 4,354 packs. The mean logged update loss fell from **0.3200** to **0.1975**, with fluctuations within both epochs. All logged losses and gradient norms were finite and no overflow retries were recorded. No numerical instability was observed in the training logs.
 
@@ -365,10 +365,40 @@ The original automatic selector accepted `torch.cuda.is_bf16_supported()` on Tes
 
 The diagnostics notebook verified index dimensions, product ID alignment, finite values and unit norms. It re-encoded 100 randomly sampled products (seed 42) with the same final checkpoint and F5/R1 input in CPU FP32 and compared them with the stored GPU BF16-computed vectors. Cosine similarity was **0.999572 mean**, **0.999205 p5**, and **0.998633 minimum**. Mean L2 distance was **0.028607**. The check measures agreement of sampled product vectors across different hardware, precision and software, including Sentence Transformers 3.1.1 on CPU and 4.1.0 on GPU. It leaves the isolated effect of precision, ranking equivalence, and the effect of BF16 on training unresolved. [Executed diagnostics](../../notebooks/09_r4_diagnostics.ipynb)
 
-### R4 follow-up and hybrid handoff
+### Completed FP16 follow-ups
 
-1. **B2-FP16** repeats mixed B2 from the same pretrained checkpoint with FP16 and the existing 2e-5 learning rate. Hold the packs, architecture, objective, schedule and other training settings fixed.
-2. **B3** reuses the B2 packs and the same FP16 setup, with learning rate **5e-6**. Compare it with B2-FP16 to assess the learning-rate change.
-3. Evaluate both epoch checkpoints where artifacts and catalog encoding budgets permit. Evaluate against the same frozen validation protocol and use comparable catalog inference settings for the FP16 follow-ups. Compare all dense configurations, pretrained and adapted, before unified hybrid refinement.
+B2-FP16 repeated B2 with FP16 at 2e-5. B3 used FP16 at 5e-6. Both used the same saved B2 packs, identical per-epoch shuffle hashes, baseline, optimizer schedule, Tesla T4 environment, and FP16 catalog settings. The epoch-2 comparisons use the same frozen 96 validation queries, with 76 eligible for strict metrics. [B2-FP16 results](../../results/dense/r4_b2_fp16_e2/) · [B3 results](../../results/dense/r4_b3_e2/)
 
-Keep B1 random sampling, alternative losses and additional adaptation strategies conditional on the follow-up evidence. Restrict selection to validation and leave the test split reserved for final evaluation.
+| Validation metric | D3 pretrained | B2 BF16 | B2-FP16 | B3 |
+|---|---:|---:|---:|---:|
+| Strict R-cap@50 | .61534 | .59386 | .58600 | .60496 |
+| Strict Recall@50 | .51378 | .50177 | .49463 | .50790 |
+| Strict Recall@500 | .81718 | .80505 | .80657 | .81927 |
+| Broad Recall@50 | .25647 | .25016 | .24493 | .26044 |
+| Broad Recall@500 | .67337 | .66745 | .66489 | .68099 |
+| Judged@50 | .73604 | .69688 | .68521 | .72812 |
+| Full NDCG@10 | .71952 | .66003 | .65675 | .69013 |
+| Oracle NDCG@10, pool 50 | .90645 | .87651 | .86499 | .89308 |
+| Oracle NDCG@10, pool 500 | .95901 | .94902 | .95164 | .95589 |
+
+Reducing the FP16 learning rate improved Strict R-cap@50 by **.01896** and Full NDCG@10 by **.03338** despite higher training loss. B3 had the best broad coverage of the four runs at the reported retrieval depths and slightly exceeded D3 on Strict Recall@500. D3 retained the strongest strict top-50 retrieval and early ranking. These are descriptive validation results from one run per setting. The BF16 versus FP16 comparison changes both training and catalog-inference precision, so the isolated effect of training precision remains unresolved.
+
+| FP16 run | Mean update loss, E1 / E2 | Pre-clipping gradient p95, E1 / E2 | Training loop, s | Peak GPU allocated / reserved, GiB |
+|---|---:|---:|---:|---:|
+| B2-FP16 | .31968 / .19795 | 9.09 / 8.49 | 404.28 | 1.275 / 1.459 |
+| B3 | .40849 / .29807 | 6.66 / 7.26 | 406.07 | 1.275 / 1.459 |
+
+Each epoch logged 273 updates and 4,354 packs. The traces show finite losses and gradient norms, zero overflow retries, and a constant loss scale of 1,024. Updates are contiguous and the logs have no separate skipped-update counter. Both schedules warmed up for 55 updates and decayed linearly after reaching their respective peak learning rates. The measured training loop excludes checkpoint writes. [B2-FP16 logs](../../results/r4/r4_b2_fp16/) · [B3 logs](../../results/r4/r4_b3/)
+
+| FP16 run | GPU catalog encoding, s | Products/s | CPU top-500 p50 / p95, ms |
+|---|---:|---:|---:|
+| B2-FP16 | 194.98 | 220.50 | 22.07 / 24.85 |
+| B3 | 195.27 | 220.18 | 22.12 / 24.60 |
+
+Measured T4 encoding took roughly **one quarter of the BF16 run's 822.93 seconds**, a **4.2× speedup** at catalog batch size 16. The GPU runs stored the same normalized float32 index format. The index arrays occupy 63.31 MiB and the index-plus-model object estimate is 190.57 MiB per run. These figures describe artifacts and model tensors. The CPU timing protocol and recorded environment match the earlier runs.
+
+### Final R4 experiment and hybrid handoff
+
+**B1 Random** is the final planned R4 run. It uses the original B1 packs with FP16, 2e-5, and the same two epochs, microbatch 2, effective batch 16 and catalog batch 16 as B2-FP16. The pack review confirmed matched query/epoch/slot schedules, grade sets, and highest-grade anchors, including all Exact draws. Compare B1 with B2-FP16 on frozen validation to examine the sampling change. Keep both B1 checkpoints and encode the final checkpoint only. [B1 Kaggle workflow](../../notebooks/08_r4_kaggle_training.ipynb)
+
+Epoch-1 evaluation of B2-FP16 and B3 is deferred and the checkpoints are preserved. Compare the completed dense configurations after B1 before unified hybrid refinement. Leave other losses and adaptation strategies conditional and reserve the test split for final evaluation.

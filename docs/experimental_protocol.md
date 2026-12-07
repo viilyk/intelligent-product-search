@@ -715,7 +715,7 @@ Approximate indexing may subsequently be investigated as a computational optimiz
 
 ### 7.4. Supervised Dense Retrieval
 
-The R4 protocol specifies the graded pairwise objective, matched train-only packs, completed B2 result and planned FP16 comparisons. [R4 supervised bi-encoder protocol](experiments/03_dense_retrieval.md#13-r4-supervised-bi-encoder-protocol)
+The R4 protocol specifies the graded pairwise objective, matched train-only packs, completed B2 and B3 results and final B1 sampling comparison. [R4 supervised bi-encoder protocol](experiments/03_dense_retrieval.md#13-r4-supervised-bi-encoder-protocol)
 
 Supervised retrieval experiments investigate whether relevance judgments from the target domain improve pretrained bi-encoders.
 
@@ -897,7 +897,7 @@ This amendment supersedes the earlier execution order. Historical decisions, exp
 | R1 · Targeted retrieval error analysis | Completed on frozen validation. Use the existing findings and saved artifacts. | — |
 | R2 · Sparse refinement | Completed P5b category-free BM25, separate class and hierarchy ablation, bounded preprocessing fusion, S4 standard BM25 tuning and S5 Weighted Field BM25. | S6 BM25F and preprocessing changes justified by observed failures. |
 | R3 · Dense representation | Complete the actual-tokenizer length, truncation and field-retention audit. Compare targeted serialization and field-order refinements and fixed-weight field-wise embeddings. Retain a strong category-free representation and bound new full-catalog encodings. | Attribute filtering, deduplication, grouping, field budgets and further audit-driven variants. |
-| R4 · Supervised bi-encoder adaptation | Complete B2-FP16 and lower-learning-rate B3 after the B2 BF16 result. Evaluate both epochs where practical and compare all dense configurations on validation before unified hybrid refinement. | B1 random sampling, alternative losses, query-group learning curves, cross-domain transfer and other adaptation strategies. |
+| R4 · Supervised bi-encoder adaptation | B2 BF16, B2-FP16 and B3 are complete. Run B1 Random as the matched FP16 sampling control and compare the completed dense configurations on validation before unified hybrid refinement. | Epoch-1 evaluation of B2-FP16 and B3, alternative losses, query-group learning curves, cross-domain transfer and other adaptation strategies. |
 | R5 · Query understanding and updated hybrid | Transfer Q1 to selected improved sparse and dense retrievers, test bounded Q2 weighting for both, revisit complementarity and fusion, and shortlist candidate providers. Report query category-assisted results separately from raw-query results. | Q3 and Q4. A standalone query classifier is optional. |
 | R6 · Cross-encoder reranking | Compare pretrained and supervised cross-encoders on identical candidate pools and compare candidate budgets including 50 and 100. | Additional variants justified by candidate-pool and CPU results. |
 | R7 · Final pipeline evaluation | Compare end-to-end systems and computational costs, lock final configurations, perform the prescribed supervised refit and evaluate on the held-out split. | — |

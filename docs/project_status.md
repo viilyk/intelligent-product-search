@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-12-07
 
-**Current stage:** R4 B2 BF16 training, GPU catalog encoding and epoch-2 validation are complete. B2 trails the matched pretrained E5 F5/R1 reference. B2-FP16 and lower-learning-rate B3 are the planned follow-ups before unified hybrid refinement. R2’s tuned S4 F5-V and F5-C-V remain provisional sparse candidates. [R4 results and roadmap](experiments/03_dense_retrieval.md#completed-b2-bf16-run)
+**Current stage:** R4 B2 BF16, B2-FP16 and B3 epoch-2 validation are complete. B3 is the strongest adapted run, while pretrained E5 F5/R1 retains the best strict top-50 retrieval and early ranking. B1 Random is prepared as the final R4 sampling control. The B2-FP16 and B3 epoch-1 checkpoints are preserved for deferred evaluation. Unified hybrid refinement follows the completed dense comparison. [R4 results and handoff](experiments/03_dense_retrieval.md#completed-fp16-follow-ups)
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 

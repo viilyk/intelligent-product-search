@@ -1,0 +1,30 @@
+{
+  "epochs": [
+    {
+      "epoch": 1,
+      "training_seconds": 202.16443448200005,
+      "peak_gpu_allocated_bytes": 1368461312,
+      "peak_gpu_reserved_bytes": 1468006400,
+      "epoch_wall_seconds": 203.02039960900004,
+      "checkpoint_sha256": "e0bc8763f335febba6e053251053f1ff2bb85d6442daced594a46167f83da425",
+      "loss_sha256": "b2855b2438c434607e39e376c5c2f5421dc7b3996affd53fc77403cb12fc3c96",
+      "state_sha256": "8f3d36e56ec938cb2f3c72bbd2100bf59559ea11e5ee23e46994c1e2d60e539f",
+      "pack_order_sha256": "80b3cbe9d6c479a5dff1c76279e03dbf0cbb75f7162b919a9ee490084ee206c7"
+    },
+    {
+      "epoch": 2,
+      "training_seconds": 202.115897325,
+      "peak_gpu_allocated_bytes": 1368848896,
+      "peak_gpu_reserved_bytes": 1566572544,
+      "epoch_wall_seconds": 202.9762770970001,
+      "checkpoint_sha256": "de03821c48d43b3d58d030a59658044f471fade651d191dd63e431f8320cc572",
+      "loss_sha256": "90626a43889cffa97d9394411e729fd663d326d7446e5b8e86bb9107d88538e4",
+      "state_sha256": "e33e74c25f9fe61d0f75d8e28b3457b54d7d17ff7b6d002350740d71b90a6348",
+      "pack_order_sha256": "509545e388ccc1c7f674d2ae91948d0c3c05961e0540cc650837b35f0afa2c8d"
+    }
+  ],
+  "training_seconds": 404.28033180700004,
+  "epoch_wall_seconds": 405.99667670600013,
+  "peak_gpu_allocated_bytes": 1368848896,
+  "peak_gpu_reserved_bytes": 1566572544
+}

@@ -1,0 +1,104 @@
+{
+  "condition": "B2",
+  "microbatch": 2,
+  "precision": "fp16",
+  "packs_manifest_sha256": "c3a8a616a2656c0f17c5c1b649af8190beda18b43e72b4337a21012601d9a1c1",
+  "training": {
+    "comparison_weights": [
+      1,
+      1,
+      1
+    ],
+    "device_batch_size": null,
+    "effective_batch_size": 16,
+    "full_fine_tuning": true,
+    "gradient_clip_norm": 1.0,
+    "learning_rate": 2e-05,
+    "loss": "mean(softplus((s_lower - s_higher) / temperature)) over available pairs per pack",
+    "optimizer": "AdamW",
+    "precision": null,
+    "scheduler": "linear_decay",
+    "seed": 42,
+    "shared_weights": true,
+    "temperature": 0.05,
+    "warmup_fraction": 0.1,
+    "weight_decay": 0.01
+  },
+  "run_id": "r4_b2_fp16",
+  "baseline": {
+    "config_id": "d3_e5_f5",
+    "experiment_id": "D3",
+    "method": "dense",
+    "representation": {
+      "id": "F5",
+      "fields": [
+        "product_name",
+        "product_description",
+        "product_features"
+      ],
+      "serialization": "R1"
+    },
+    "query_representation": {
+      "method": "original"
+    },
+    "encoder": {
+      "checkpoint": "intfloat/e5-small-v2",
+      "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+      "tokenizer": "checkpoint",
+      "pooling": "mean",
+      "max_length": 512,
+      "truncation_side": "right",
+      "query_prefix": "query: ",
+      "document_prefix": "passage: ",
+      "dimensions": 384
+    },
+    "encoding": {
+      "device": "cpu",
+      "batch_size": 16,
+      "normalization": "l2",
+      "dtype": "float32"
+    },
+    "evaluation": {
+      "split": "validation",
+      "retrieval_depth": 500,
+      "retrieval_cutoffs": [
+        10,
+        20,
+        50,
+        100,
+        200,
+        500
+      ],
+      "ranking_cutoffs": [
+        5,
+        10,
+        20
+      ],
+      "pool_sizes": [
+        50,
+        100,
+        200,
+        500
+      ]
+    }
+  },
+  "epochs": 2,
+  "pack_sha256": "b61cf86d5cb889b030ea68a28fa2ece1b822f69b37d20709a16e5318bc50af0b",
+  "catalog_sha256": "d993926254572e6eba96c8fd87cc549a17fb91ad3748308036eee4cf92b10ac6",
+  "epoch_order": "saved order shuffled with random.Random(seed + epoch)",
+  "environment": {
+    "gpu": "Tesla T4",
+    "compute_capability": [
+      7,
+      5
+    ],
+    "cuda": "13.0",
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "transformers": "4.51.3",
+    "tokenizers": "0.21.4",
+    "sentence-transformers": "4.1.0",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3"
+  }
+}

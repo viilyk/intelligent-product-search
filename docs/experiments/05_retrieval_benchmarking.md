@@ -1,6 +1,6 @@
 # Unified CPU Retrieval Benchmarking Protocol
 
-**Status:** Live checks and measurements are complete for the historical validation shortlist. Reuse this protocol when a refined candidate is retained for comparable CPU benchmarking. [Saved results](06_retrieval_results.md)
+**Status:** Live checks and measurements are complete for the historical validation shortlist and all 13 R5 top-50 providers. The R5 top-100 benchmark series is incomplete. [Saved results](06_retrieval_results.md)
 
 ## 1. Scope and shortlist
 
@@ -101,3 +101,9 @@ Run `scripts/benchmark_retrieval.py` with a new `--output-dir`. With no configur
 The benchmark reuses the latency scheduler and summaries, object and tensor estimates, frozen source definitions, dense cache loader, and environment metadata. The parent samples RSS with the locked environment's `psutil`, and workers inspect native pools through `threadpoolctl`. Environment capture omits Git operations. No held-out judgments are loaded by the benchmark.
 
 [Architecture and benchmark boundaries](../architecture.md#benchmarking-and-extension-boundaries) · [Dense validation runner](../architecture.md#dense-validation-runner)
+
+## R5 benchmark closeout
+
+All 13 top-50 providers passed live ranking parity on 96 validation queries and completed direct end-to-end timing, separate component timing, initialization and sampled process RSS. The top-50 frontier uses saved Strict R-cap@50 and direct p95. The broadest observed tail was the category-free D3 L100 RRF run (23.22 ms p50, 58.64 ms p95), with late-pass variability. All measurements were retained. Single series per workload and sampled RSS limit fine-grained comparisons. Estimated sparse objects and dense tensor and index payloads describe components separately from measured process RSS. Sparse in-memory construction and dense cache/model loading are startup costs, separate from online timing and offline catalog encoding. Saved standalone dense top-500 timings remain descriptive references. [Top-50 summary](../../results/benchmarks/retrieval_cpu_r5/top50/benchmark_summary.json)
+
+At top 100, seven providers completed every phase. Historical H2 L500 passed parity and completed end-to-end and component timing. Its RSS reports are absent. Five providers have no saved top-100 run, and there is no top-100 series summary or comparable frontier. The selected S4 standalone top-100 pool comes from its validated saved ranking. Live top-100 parity for that provider remains unmeasured. Pool freezing is independent of CPU benchmark completeness. [Final handoff](06_retrieval_results.md#r5-closeout-and-r6-validation-handoff)

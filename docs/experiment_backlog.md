@@ -114,14 +114,16 @@ Optional experiments should be prioritized when they:
 
 The held-out test split must not be used to prioritize backlog experiments.
 
-Deferred experiments remain optional. The initial hybrid runs are historical baselines. R3 dense representation and R4 supervised bi-encoder adaptation precede R5 query understanding and updated hybrid selection, followed by R6 reranking. Use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
+Deferred experiments remain optional. R5 Q0 hybrid refinement is complete and R6 reranking is next. The initial hybrid runs remain historical references. Use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
 
 | Deferred experiment | Priority and revisit condition |
 |---|---|
 | P4 numeric and unit normalization | Revisit if numerical or unit mismatches limit the resulting pipeline. |
 | S6 BM25F | Revisit if independent field saturation causes recurring judged regressions from overlapping terms. S4 and S5 are complete. |
-| Q2 weighted query expansion | Required under R5 after R4, with bounded comparisons and separate query category-assisted results. |
-| Q3 explicit and Q4 learned class compatibility | Reconsider for dense and hybrid candidate generation or fixed-pool ranking. Keep train-only estimation safeguards for Q4. |
+| Q1 and Q2 query expansion | Deferred from R5, which uses Q0 exclusively. Revisit only when validation evidence justifies a separate query-side comparison. |
+| Q3 explicit and Q4 learned class compatibility | Deferred from R5. Reconsider for candidate generation or fixed-pool ranking if justified. Keep train-only estimation safeguards for Q4. |
+| Query category prediction | Deferred from R5. Revisit with a separate query category-assisted protocol. |
+| R5 top-100 CPU series | Deferred. Finish missing measurements only if CPU comparisons at this budget become material to pipeline selection. The frozen validation pools are available now. [Benchmark closeout](experiments/05_retrieval_benchmarking.md#r5-benchmark-closeout) |
 | S7 final sparse comparison | Revisit if a separate comparison helps final pipeline selection. Provisional sparse baselines support earlier work. |
 
 ## Advanced Text Preprocessing

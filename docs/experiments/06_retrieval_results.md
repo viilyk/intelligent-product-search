@@ -1,8 +1,8 @@
 # Retrieval Results and Reranking Handoff
 
-**Status:** Historical retrieval shortlist and CPU benchmark before the December 7 refinement amendment. The results below remain baselines for R2–R6. [Current roadmap](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
+**Status:** R5 is complete. The [R6 validation handoff](#r5-closeout-and-r6-validation-handoff) is current. Sections 1–5 preserve the historical selection and benchmark. [Current roadmap](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
 
-## 1. Selected retrieval inputs
+## 1. Historical selected retrieval inputs
 
 | Role | Configuration ID | Initial reranking input |
 |---|---|---|
@@ -10,7 +10,7 @@
 | Efficiency-oriented | `s3_bm25_f6_v_p5b_l50` | First 50 BM25 F6-V P5b candidates |
 | Lightweight reference | `s3_bm25_f4_p5b_l50` | First 50 BM25 F4 P5b candidates |
 
-Use the two selected retrieval configurations as fixed inputs for the next reranking experiments, with their original rankings as no-reranking controls. Retain BM25 F4 as a lightweight reference. Preserve shorter pools and unjudged candidates. Final end-to-end selection follows validation reranking and pipeline comparisons under the existing selection procedure. [General selection protocol](../experimental_protocol.md#84-end-to-end-pipeline-selection)
+The initial handoff selected two fixed retrieval inputs with their original rankings as no-reranking controls. Retain BM25 F4 as a lightweight reference. Preserve shorter pools and unjudged candidates. Final end-to-end selection follows validation reranking and pipeline comparisons under the existing selection procedure. [General selection protocol](../experimental_protocol.md#84-end-to-end-pipeline-selection)
 
 ## 2. Validation quality
 
@@ -106,3 +106,16 @@ MPLCONFIGDIR=/tmp/wands-retrieval-mpl .venv/bin/python scripts/plot_retrieval_re
 ```
 
 Pass `--output-dir` to write the figures elsewhere. The [plotting script](../../scripts/plot_retrieval_results.py) reads saved validation and benchmark artifacts. Encoder inference optimization is the highest-priority potential retrieval optimization if end-to-end CPU cost warrants revisiting retrieval. Pretrained cross-encoder reranking proceeds with the fixed selections above. [Experiment backlog](../experiment_backlog.md#3-neural-inference-efficiency)
+
+## R5 closeout and R6 validation handoff
+
+The four approved providers use Q0 and frozen validation. Top-50 and top-100 are exact prefixes of the same provider ordering. The manifest records configuration and source identity, frozen dataset fingerprints, file hashes, pool sizes and available live parity reports. The no-reranking metrics are copied from the original saved evaluations. The S4 lexical provider preserves one short top-50 list and two short top-100 lists. [Frozen pool manifest](../../results/reranking/r6_validation_pools/manifest.json) · [No-reranking metrics](../../results/reranking/r6_validation_pools/no_reranking_metrics.csv)
+
+| Role | Provider | Strict R-cap 50 / 100 | Full NDCG@10 | Oracle NDCG@10 pool 50 / 100 | Top-50 CPU p50 / p95 (ms) | Top-50 initialized / sampled online peak RSS (MiB) |
+|---|---|---:|---:|---:|---:|---:|
+| Historical quality reference | `h2_l500_a50_rrf_k60` | 0.6694 / 0.7069 | 0.7331 | 0.9254 / 0.9418 | 25.17 / 28.44 | 584 / 645 |
+| Category-free quality | `r5-free-d3_l500_a50_score` | 0.6642 / 0.7095 | 0.7310 | 0.9290 / 0.9450 | 23.83 / 27.47 | 584 / 623 |
+| Category-aware oracle quality | `r5-aware-d3_l200_a50_rrf_k30` | 0.6632 / 0.7225 | 0.7258 | 0.9310 / 0.9483 | 25.00 / 29.37 | 584 / 636 |
+| Lexical efficiency | `s4_f5-c_v_k1.5_b0.25_l500` | 0.6562 / 0.6923 | 0.6736 | 0.9159 / 0.9384 | 0.39 / 1.81 | 443 / 443 |
+
+Pass these ordered candidates unchanged to R6 and compare against the matching no-reranking control at each budget. Final pipeline selection remains open. See the R5 protocol for fusion sensitivity and selection rationale, and the benchmarking protocol for the unavailable top-100 measurements. [R5 protocol](04_hybrid_retrieval.md#r5-results-and-selection) · [CPU closeout](05_retrieval_benchmarking.md#r5-benchmark-closeout)

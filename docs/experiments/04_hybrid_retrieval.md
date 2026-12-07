@@ -1,7 +1,7 @@
 # Hybrid Retrieval Experimental Protocol
 
 **Date:** 2026-12-05  
-**Status:** Initial hybrid validation and CPU benchmarking are complete. R5 is planned after sparse refinement, dense representation work and supervised bi-encoder adaptation.
+**Status:** Initial hybrid validation and CPU benchmarking are complete. R5 offline refinement and the retrieval handoff are complete.
 
 ## 1. Scope
 
@@ -66,6 +66,27 @@ Report serialized sparse index size as N/A because the sparse index currently ex
 The initial fusion runner, validation checks and CPU benchmarks are complete. [Saved results and measurements](06_retrieval_results.md) · [Project status](../project_status.md#remaining-work-and-dependencies)
 
 
-## 7. R5 updated hybrid retrieval
+## 7. R5 hybrid refinement
 
-Use the improved sparse and dense retrievers after R4. Transfer Q1 and evaluate bounded Q2 for both retriever families against matched raw-query controls. Report catalog category-free and category-aware raw-query results and the query category-assisted results separately. Reevaluate source complementarity, fusion and shortlist costs before selecting candidate providers for R6. R6 measures pretrained and supervised reranking on identical pools and compares budgets including 50 and 100. [Roadmap amendment](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
+R5 uses original queries (Q0) exclusively. The category-free and catalog category-aware branches search the full catalog. The latter uses catalog product class in its sparse source alongside the same dense options. Q1–Q4 and query category prediction are deferred. [Backlog](../experiment_backlog.md)
+
+Cross tuned S4 F5-V and F5-C-V (P5b, k1 = 1.5, b = 0.25) with D3 E5 F5/R1, B3 epoch 2 and B2-FP16 epoch 2. Use the saved frozen validation rankings, with the original H1–H5 grid and standalone retrievers retained as eligible candidate-provider references. S5 and R3 representation variants remain outside the R5 grid. [S4/S5 results](01_sparse_retrieval.md#13-s4-and-s5-optimization) · [R4 handoff](03_dense_retrieval.md#final-r4-comparison-and-hybrid-handoff)
+
+| Symmetric source depth | Weighted RRF (sparse weight, smoothing) | Weighted score fusion sparse weight |
+|---:|---|---|
+| 100 | (.50, 30), (.50, 60) | .50 |
+| 200 and 500, each | (.50, 30), (.25, 60), (.50, 60), (.75, 60) | .25, .50, .75 |
+
+The grid contains 17 configurations per pair, 102 in total. The historical equal-weight and smoothing settings anchor the search. The medium and deep settings measure transfer of fusion weights. Use the existing fusion, normalization and tie rules. Record actual source and union sizes separately. Keep up to 500 fused results for offline evaluation and use the first 50 and 100 as candidate pools for later reranking. Unconstrained union statistics describe coverage before fusion. Oracle NDCG on a fused prefix uses that specific fixed budget and assumes ideal ordering within it.
+
+Select by full-precision Strict R-cap@50. Break exact ties with Full NDCG@10, then top-50 Oracle NDCG@10. For each catalog branch, identify the overall leader, the best strictly shallower configuration when available, and both Oracle NDCG@10 leaders for the 50 and 100 pools. Consider distinct oracle leaders when their other retrieval metrics are competitive. Report Strict and Broad Recall and R-cap, Full NDCG, Judged coverage and oracle depth curves. Keep Unjudged distinct from Irrelevant. Evaluate historical configurations using saved quality and efficiency results without a preference for R5 configurations.
+
+Keep the benchmark shortlist bounded and deduplicated. For finalists, report paired query-group bootstrap intervals on common eligible validation queries using 10,000 draws and seed 42. The comparisons are exploratory after validation selection. The eventual live CPU measurements use the existing parity, end-to-end latency and RSS procedures at budgets 50 and 100. Use Strict R-cap@50 and measured p95 for the retrieval frontier. Keep separate best-quality and efficiency tracks, allowing a historical configuration or a standalone retriever to advance. Freeze the selected pools and their no-reranking references for R6. [CPU benchmarking protocol](05_retrieval_benchmarking.md) · [Historical results](06_retrieval_results.md)
+
+Run offline fusion from the repository root with `python scripts/run_hybrid.py --r5 --sparse-results-dir artifacts/r1_r2_readiness/selected_s4`. R5 writes to `results/hybrid/r5_validation`. Historical outputs remain under `results/hybrid/validation`. The held-out split remains reserved for final evaluation.
+
+### R5 results and selection
+
+All 102 Q0 fusion settings ran on frozen validation. Weighted score fusion led Strict R-cap@50 for every sparse–dense pair. The category-free winners used L500 and equal weights. The category-aware winners used L200 and sparse weight .75. D3 led both branches at .6642 and .6739, respectively. At equal weights, deeper prefixes generally helped and smoothing 30 versus 60 had mixed effects. Sparse weight .25 reduced Strict R-cap@50 in every matched medium/deep comparison. [Saved metrics](../../results/hybrid/r5_validation/metrics_summary.csv) · [Executed diagnostics](../../notebooks/10_r5_hybrid_refinement.ipynb)
+
+The category-aware primary leader's paired Strict R-cap@50 difference versus historical H2 was +.0044 (95% interval −.0214 to .0388). H2 had higher Broad Recall@50 and Full NDCG@10. The category-aware D3 L200 RRF setting led top-50 oracle, the category-free D3 L500 score setting led its branch on the primary metric and top-100 oracle, and category-aware S4 BM25 gives a measured lexical efficiency control. These three and historical H2 form the frozen R6 handoff. Union statistics describe pre-fusion coverage. The handoff oracle scores use only the ordered fused or standalone prefixes at the specified budget. [Final providers and results](06_retrieval_results.md#r5-closeout-and-r6-validation-handoff)

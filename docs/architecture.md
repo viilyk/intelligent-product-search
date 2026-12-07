@@ -85,7 +85,9 @@ CSV uses blank cells for absent pool sizes and undefined metrics. JSON rejects n
 
 ## Retrieval handoff to reranking
 
-The validation retrieval stage and unified CPU benchmark are complete. The [retrieval results](experiments/06_retrieval_results.md) fix `h2_l500_a50_rrf_k60` and `s3_bm25_f6_v_p5b_l50` as the top-50 candidate providers for pretrained cross-encoder comparison. The hybrid searches both sources sequentially at depth 500 with equal-weight RRF and smoothing 60. Standalone BM25 F4 P5b remains the lightweight reference. Compare rerankers on identical candidates for a given retrieval configuration and keep the original ranking as the no-reranking control. Final end-to-end pipeline selection remains open.
+R5 uses saved Q0 source rankings offline and retains the sequential live retrieval path. The benchmark runner supports R5 manifests and output budgets of 50 and 100. Top-50 benchmark coverage is complete. The top-100 series remains partial.
+
+R6 consumes frozen ordered validation pools for historical H2 L500 RRF, category-free S4 + D3 L500 score fusion, category-aware S4 + D3 L200 RRF, and category-aware S4 BM25. Each provider has top-50 and top-100 rankings and matching no-reranking controls. The pool manifest defines identity and provenance. [Final retrieval handoff](experiments/06_retrieval_results.md#r5-closeout-and-r6-validation-handoff)
 
 ## Dense catalog encoding
 

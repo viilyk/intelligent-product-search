@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-12-07
 
-**Current stage:** R4 supervised dense retrieval is complete. D3 leads strict top-50 retrieval and early ranking, B3 is the strongest adapted run, and B2-FP16 contributes complementary judged candidates. These three configurations form the preliminary shortlist for subsequent hybrid experiments. [R4 results and handoff](experiments/03_dense_retrieval.md#final-r4-comparison-and-hybrid-handoff)
+**Current stage:** R5 is complete. Four Q0 retrieval providers have frozen validation pools at 50 and 100 with matching no-reranking metrics. All top-50 CPU workloads completed. The top-100 CPU series is incomplete and deferred. R6 cross-encoder reranking is next. [Final retrieval handoff](experiments/06_retrieval_results.md#r5-closeout-and-r6-validation-handoff)
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -18,7 +18,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
 | Dense encoding and exact search | Pinned CPU encoder, sequential catalog runner, NumPy persistence, cache validation and exact cosine top-K are implemented and tested. See [dense catalog encoding](#dense-catalog-encoding) for run evidence. The validation runner is implemented and integration-tested with synthetic inputs for all five configurations. The ten configured D1–D4 validation runs are complete. |
-| Further experiments | S4 and S5 are complete. S6 and further preprocessing remain conditional. R3 dense representation and R4 supervised bi-encoder adaptation are complete. R5 covers query understanding and hybrid refinement, followed by R6 cross-encoder reranking. |
+| Further experiments | S4 and S5 are complete. S6 and further preprocessing remain conditional. R3 dense representation and R4 supervised bi-encoder adaptation are complete. R5 Q0 hybrid refinement is complete. R6 cross-encoder reranking is next. |
 
 The earlier sparse-stage pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
@@ -216,7 +216,7 @@ Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges f
 
 ## Remaining work and dependencies
 
-The [December 7 amendment](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) governs active work. R2 completed S4 and S5. R3 closed without additional pretrained catalog encoding. R4 uses the saved E5 F5/R1 baseline. R5 covers Q1 transfer, weighted Q2 and updated hybrid selection. R6 covers controlled pretrained and supervised cross-encoder comparisons, including pools of 50 and 100. R7 covers final pipeline benchmarking, lock, refit and held-out evaluation. [S4/S5 results](experiments/01_sparse_retrieval.md#13-s4-and-s5-optimization)
+The [December 7 amendment](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) governs active work. R2 completed S4 and S5. R3 closed without additional pretrained catalog encoding. R4 uses the saved E5 F5/R1 baseline. R5 completed Q0 hybrid selection in both catalog branches. Q1–Q4 and query category prediction are deferred. R6 covers controlled pretrained and supervised cross-encoder comparisons, including pools of 50 and 100. R7 covers final pipeline benchmarking, lock, refit and held-out evaluation. [S4/S5 results](experiments/01_sparse_retrieval.md#13-s4-and-s5-optimization)
 
 The R2 validation ablation yields Strict R-cap@50 of 0.6185 for F5-V, 0.6452 for class-only, 0.6364 for hierarchy-only and 0.6430 for both. F6-V retains the highest pool-50 Oracle NDCG@10. S4 carried forward F5-V and class-only, with F6-V as a historical control. The four P0/P5b RRF runs trail standalone P5b on the reported metrics. The best fused Strict R-cap@50 is 0.6331. Retain the single P5b path for this comparison. [Executed results](../notebooks/06_sparse_retrieval_refinement.ipynb)
 

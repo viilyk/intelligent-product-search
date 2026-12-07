@@ -783,7 +783,7 @@ The [hybrid retrieval protocol](experiments/04_hybrid_retrieval.md) specifies th
 
 ### 7.7. Reranking
 
-R6 follows updated hybrid candidate selection. The [roadmap amendment](#retrieval-refinement-roadmap-amendment-2026-12-07) requires pretrained and supervised cross-encoder comparisons on identical pools and a pool-size comparison including 50 and 100.
+R5 completed retrieval selection on validation. R6 receives the four frozen providers at budgets 50 and 100. For each provider and budget, preserve query IDs, candidate membership and the no-reranking control, including shorter lists and unjudged candidates. Keep the held-out split reserved for final evaluation. [Frozen retrieval handoff](experiments/06_retrieval_results.md#r5-closeout-and-r6-validation-handoff)
 
 Reranking experiments evaluate improvements in candidate ordering using pretrained and supervised relevance models.
 
@@ -898,7 +898,7 @@ This amendment supersedes the earlier execution order. Historical decisions, exp
 | R2 · Sparse refinement | Completed P5b category-free BM25, separate class and hierarchy ablation, bounded preprocessing fusion, S4 standard BM25 tuning and S5 Weighted Field BM25. | S6 BM25F and preprocessing changes justified by observed failures. |
 | R3 · Dense representation | Complete the actual-tokenizer length, truncation and field-retention audit. Compare targeted serialization and field-order refinements and fixed-weight field-wise embeddings. Retain a strong category-free representation and bound new full-catalog encodings. | Attribute filtering, deduplication, grouping, field budgets and further audit-driven variants. |
 | R4 · Supervised bi-encoder adaptation | Complete. The five-way validation comparison shortlists D3, B3 and B2-FP16 for subsequent hybrid experiments. | Epoch-one evaluation, further training, alternative losses, query-group learning curves, cross-domain transfer and other adaptation strategies. |
-| R5 · Query understanding and updated hybrid | Transfer Q1 to selected improved sparse and dense retrievers, test bounded Q2 weighting for both, revisit complementarity and fusion, and shortlist candidate providers. Report query category-assisted results separately from raw-query results. | Q3 and Q4. A standalone query classifier is optional. |
+| R5 · Hybrid refinement | Complete. The Q0 grid, top-50 CPU measurements and four-provider validation handoff cover both catalog branches and historical and standalone candidates. | Q1–Q4, query category prediction and completion of the top-100 CPU series. |
 | R6 · Cross-encoder reranking | Compare pretrained and supervised cross-encoders on identical candidate pools and compare candidate budgets including 50 and 100. | Additional variants justified by candidate-pool and CPU results. |
 | R7 · Final pipeline evaluation | Compare end-to-end systems and computational costs, lock final configurations, perform the prescribed supervised refit and evaluate on the held-out split. | — |
 

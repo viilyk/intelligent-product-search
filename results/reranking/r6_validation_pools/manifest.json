@@ -1,0 +1,723 @@
+{
+  "schema_version": 1,
+  "split": "validation",
+  "query_representation": "Q0",
+  "validation_query_ids": [
+    0,
+    28,
+    34,
+    40,
+    53,
+    62,
+    63,
+    67,
+    68,
+    69,
+    72,
+    82,
+    84,
+    95,
+    97,
+    107,
+    111,
+    117,
+    130,
+    134,
+    136,
+    141,
+    147,
+    155,
+    156,
+    161,
+    164,
+    168,
+    169,
+    177,
+    179,
+    181,
+    182,
+    184,
+    193,
+    209,
+    215,
+    219,
+    221,
+    226,
+    239,
+    240,
+    248,
+    251,
+    252,
+    256,
+    268,
+    273,
+    274,
+    288,
+    294,
+    295,
+    302,
+    306,
+    309,
+    310,
+    315,
+    320,
+    321,
+    323,
+    328,
+    332,
+    337,
+    341,
+    344,
+    346,
+    348,
+    363,
+    365,
+    372,
+    385,
+    389,
+    394,
+    397,
+    401,
+    406,
+    409,
+    419,
+    424,
+    427,
+    429,
+    431,
+    437,
+    442,
+    444,
+    447,
+    449,
+    453,
+    458,
+    461,
+    463,
+    464,
+    470,
+    483,
+    484,
+    485
+  ],
+  "dataset_fingerprints": {
+    "product.csv": "d993926254572e6eba96c8fd87cc549a17fb91ad3748308036eee4cf92b10ac6",
+    "query.csv": "63b61660560fecc33ec490804c7e2b81402ee3e7c31a9cbb5e03736639f68e95",
+    "label.csv": "c11fe81ad62f17f56f316b0ec9630ebe8fbe1393578cb0ca4f05c17253a180ef",
+    "query_splits.csv": "246ba31e2c2b0d083e6343ad12ff01d757948dd81df17a1e44384d38a402799e",
+    "split_config.json": "128e770f3d482ab6389086cb8c5bf683aceecd71665dff2c3865688c2c041e76"
+  },
+  "budgets": [
+    50,
+    100
+  ],
+  "pool_rule": "Top 50 is a prefix of top 100. Preserve shorter native lists.",
+  "no_reranking_metrics": {
+    "path": "no_reranking_metrics.csv",
+    "sha256": "59655e2bd21eb6883dd7207c4447e3685f80442cb7b7da5351361feb4fe21876"
+  },
+  "providers": [
+    {
+      "configuration": {
+        "config_id": "h2_l500_a50_rrf_k60",
+        "method": "rrf",
+        "source_depth": "500",
+        "sparse_config_id": "s3_bm25_f6_v_p5b",
+        "dense_config_id": "d4_e5_f7",
+        "pair_id": "H2",
+        "alpha": "0.5",
+        "rrf_k": "60"
+      },
+      "source_manifest": {
+        "path": "results/hybrid/validation/run_manifest.json",
+        "sha256": "3c11114a4ca44c1605801172c43b6d1c0f9f67923fcd8f677caf0bf369477b83"
+      },
+      "original_ranking": {
+        "path": "results/benchmarks/retrieval_cpu_r5/top100/h2_l500_a50_rrf_k60/parity_reference/predictions/h2_l500_a50_rrf_k60.csv",
+        "sha256": "8d898bae1c84bec417088888f5d5293ab738e2493ec6e8fbcaf07e7643c8d6c4"
+      },
+      "original_metrics": {
+        "path": "results/hybrid/validation/metrics_summary.csv",
+        "sha256": "8692e5f6236c8451dd4ee65d4893c39eeb8234824d8cc5d529f1de909eee674b"
+      },
+      "sources": {
+        "s3_bm25_f6_v_p5b": {
+          "config": {
+            "config_id": "s3_bm25_f6_v_p5b",
+            "experiment_id": "S3",
+            "method": "bm25",
+            "representation": {
+              "id": "F6",
+              "fields": [
+                "product_name",
+                "product_description",
+                "product_features",
+                "product_class",
+                "category hierarchy"
+              ],
+              "include_feature_keys": false
+            },
+            "preprocessing": {
+              "id": "P5b",
+              "compound_splitting": {
+                "hyphen": "split",
+                "slash": "preserve"
+              },
+              "stopword_removal": {
+                "method": "conservative"
+              },
+              "stemming": {
+                "method": "porter"
+              }
+            },
+            "parameters": {
+              "k1": 1.2,
+              "b": 0.75
+            },
+            "evaluation": {
+              "split": "validation",
+              "retrieval_depth": 500,
+              "retrieval_cutoffs": [
+                10,
+                20,
+                50,
+                100,
+                200,
+                500
+              ],
+              "ranking_cutoffs": [
+                5,
+                10,
+                20
+              ],
+              "pool_sizes": [
+                50,
+                100,
+                200,
+                500
+              ]
+            }
+          },
+          "rankings_sha256": "33d7051b19c052e748778f9322966860ec8c68651ffccc6e16e78f7f5c66ceb1"
+        },
+        "d4_e5_f7": {
+          "config": {
+            "config_id": "d4_e5_f7",
+            "experiment_id": "D4",
+            "method": "dense",
+            "representation": {
+              "id": "F7",
+              "fields": [
+                "product_name",
+                "product_description",
+                "product_class",
+                "category hierarchy"
+              ],
+              "serialization": "R1"
+            },
+            "query_representation": {
+              "method": "original"
+            },
+            "encoder": {
+              "checkpoint": "intfloat/e5-small-v2",
+              "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+              "tokenizer": "checkpoint",
+              "pooling": "mean",
+              "max_length": 512,
+              "truncation_side": "right",
+              "query_prefix": "query: ",
+              "document_prefix": "passage: ",
+              "dimensions": 384
+            },
+            "encoding": {
+              "device": "cpu",
+              "batch_size": 16,
+              "normalization": "l2",
+              "dtype": "float32"
+            },
+            "evaluation": {
+              "split": "validation",
+              "retrieval_depth": 500,
+              "retrieval_cutoffs": [
+                10,
+                20,
+                50,
+                100,
+                200,
+                500
+              ],
+              "ranking_cutoffs": [
+                5,
+                10,
+                20
+              ],
+              "pool_sizes": [
+                50,
+                100,
+                200,
+                500
+              ]
+            }
+          },
+          "rankings_sha256": "0aa6d4e2235d0be41fd07b5ae95bf1ab9884de74857715d89913d92d04b881f2"
+        }
+      },
+      "pools": {
+        "50": {
+          "path": "top50/h2_l500_a50_rrf_k60.csv",
+          "sha256": "3caf9c8980123a38b12347bd34a19a4510e272ba14a250829624c43b28c37551",
+          "n_candidates": 4800,
+          "n_short_queries": 0,
+          "live_parity": {
+            "path": "results/benchmarks/retrieval_cpu_r5/top50/h2_l500_a50_rrf_k60/parity.json",
+            "sha256": "d0014ce295d1332ae31b75859c669798d5f8c025aaafb7b47c2b7c81da53d983"
+          }
+        },
+        "100": {
+          "path": "top100/h2_l500_a50_rrf_k60.csv",
+          "sha256": "8d898bae1c84bec417088888f5d5293ab738e2493ec6e8fbcaf07e7643c8d6c4",
+          "n_candidates": 9600,
+          "n_short_queries": 0,
+          "live_parity": {
+            "path": "results/benchmarks/retrieval_cpu_r5/top100/h2_l500_a50_rrf_k60/parity.json",
+            "sha256": "bf436f2aa3d695692c604a6f0ab5e6fd5c9442cf68ab61f6e4959c315517bdb5"
+          }
+        }
+      }
+    },
+    {
+      "configuration": {
+        "config_id": "r5-free-d3_l500_a50_score",
+        "method": "score",
+        "source_depth": "500",
+        "sparse_config_id": "s4_f5_v_k1.5_b0.25",
+        "dense_config_id": "d3_e5_f5",
+        "pair_id": "R5-free-d3",
+        "alpha": "0.5",
+        "rrf_k": ""
+      },
+      "source_manifest": {
+        "path": "results/hybrid/r5_validation/run_manifest.json",
+        "sha256": "e7b5968aee5a2bc9e33587985575494ec59e40285253a5cf0a545a0f91034bba"
+      },
+      "original_ranking": {
+        "path": "results/hybrid/r5_validation/predictions/r5-free-d3_l500_a50_score.csv",
+        "sha256": "3eb529fa59bbc0702a8ba24a993199caed37c34a87e5a400be6fa3096f78d26d"
+      },
+      "original_metrics": {
+        "path": "results/hybrid/r5_validation/metrics_summary.csv",
+        "sha256": "a0657c3c41e06ddedc9b90399a3eb203bcde3cd013d2e5a47ea47c04d7ce6b67"
+      },
+      "sources": {
+        "s4_f5_v_k1.5_b0.25": {
+          "config": {
+            "config_id": "s4_f5_v_k1.5_b0.25",
+            "experiment_id": "S4",
+            "method": "bm25",
+            "representation": {
+              "id": "F5",
+              "fields": [
+                "product_name",
+                "product_description",
+                "product_features"
+              ],
+              "include_feature_keys": false
+            },
+            "preprocessing": {
+              "id": "P5b",
+              "compound_splitting": {
+                "hyphen": "split",
+                "slash": "preserve"
+              },
+              "stopword_removal": {
+                "method": "conservative"
+              },
+              "stemming": {
+                "method": "porter"
+              }
+            },
+            "parameters": {
+              "k1": 1.5,
+              "b": 0.25
+            },
+            "evaluation": {
+              "split": "validation",
+              "retrieval_depth": 500,
+              "retrieval_cutoffs": [
+                10,
+                20,
+                50,
+                100,
+                200,
+                500
+              ],
+              "ranking_cutoffs": [
+                5,
+                10,
+                20
+              ],
+              "pool_sizes": [
+                50,
+                100,
+                200,
+                500
+              ]
+            }
+          },
+          "rankings_sha256": "3cacd2dc9ec7f1781e21ac4ef190af77b29bed7b2555748f1b63474120b2ee97"
+        },
+        "d3_e5_f5": {
+          "config": {
+            "config_id": "d3_e5_f5",
+            "experiment_id": "D3",
+            "method": "dense",
+            "representation": {
+              "id": "F5",
+              "fields": [
+                "product_name",
+                "product_description",
+                "product_features"
+              ],
+              "serialization": "R1"
+            },
+            "query_representation": {
+              "method": "original"
+            },
+            "encoder": {
+              "checkpoint": "intfloat/e5-small-v2",
+              "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+              "tokenizer": "checkpoint",
+              "pooling": "mean",
+              "max_length": 512,
+              "truncation_side": "right",
+              "query_prefix": "query: ",
+              "document_prefix": "passage: ",
+              "dimensions": 384
+            },
+            "encoding": {
+              "device": "cpu",
+              "batch_size": 16,
+              "normalization": "l2",
+              "dtype": "float32"
+            },
+            "evaluation": {
+              "split": "validation",
+              "retrieval_depth": 500,
+              "retrieval_cutoffs": [
+                10,
+                20,
+                50,
+                100,
+                200,
+                500
+              ],
+              "ranking_cutoffs": [
+                5,
+                10,
+                20
+              ],
+              "pool_sizes": [
+                50,
+                100,
+                200,
+                500
+              ]
+            }
+          },
+          "rankings_sha256": "bd5f228124c9f138123f83f30a1bde29c6e2b91fe8d6a633dbf7b1000a4923f7"
+        }
+      },
+      "pools": {
+        "50": {
+          "path": "top50/r5-free-d3_l500_a50_score.csv",
+          "sha256": "4ce49bf52a55279d7ecd57ec770d257cb395a0706492bc122f3fbddef058aebf",
+          "n_candidates": 4800,
+          "n_short_queries": 0,
+          "live_parity": {
+            "path": "results/benchmarks/retrieval_cpu_r5/top50/r5-free-d3_l500_a50_score/parity.json",
+            "sha256": "fdc95a3cd04a7398ea7f33d8b28ab613bc4fe9262c1e66ec2a160d49e5c3b949"
+          }
+        },
+        "100": {
+          "path": "top100/r5-free-d3_l500_a50_score.csv",
+          "sha256": "7e7a4291df5a5ab8ca34563d14971bb19518298351c750816779bde23a937ddd",
+          "n_candidates": 9600,
+          "n_short_queries": 0,
+          "live_parity": {
+            "path": "results/benchmarks/retrieval_cpu_r5/top100/r5-free-d3_l500_a50_score/parity.json",
+            "sha256": "938a682df57191f2bd252d73478eb37e1612608279f64aead63dea3c7bc3329f"
+          }
+        }
+      }
+    },
+    {
+      "configuration": {
+        "config_id": "r5-aware-d3_l200_a50_rrf_k30",
+        "method": "rrf",
+        "source_depth": "200",
+        "sparse_config_id": "s4_f5-c_v_k1.5_b0.25",
+        "dense_config_id": "d3_e5_f5",
+        "pair_id": "R5-aware-d3",
+        "alpha": "0.5",
+        "rrf_k": "30"
+      },
+      "source_manifest": {
+        "path": "results/hybrid/r5_validation/run_manifest.json",
+        "sha256": "e7b5968aee5a2bc9e33587985575494ec59e40285253a5cf0a545a0f91034bba"
+      },
+      "original_ranking": {
+        "path": "results/hybrid/r5_validation/predictions/r5-aware-d3_l200_a50_rrf_k30.csv",
+        "sha256": "fe4a835339df9af7ee866fed303befa286d4125c183019fadbeaf8379418f394"
+      },
+      "original_metrics": {
+        "path": "results/hybrid/r5_validation/metrics_summary.csv",
+        "sha256": "a0657c3c41e06ddedc9b90399a3eb203bcde3cd013d2e5a47ea47c04d7ce6b67"
+      },
+      "sources": {
+        "s4_f5-c_v_k1.5_b0.25": {
+          "config": {
+            "config_id": "s4_f5-c_v_k1.5_b0.25",
+            "experiment_id": "S4",
+            "method": "bm25",
+            "representation": {
+              "id": "F5-C",
+              "fields": [
+                "product_name",
+                "product_description",
+                "product_features",
+                "product_class"
+              ],
+              "include_feature_keys": false
+            },
+            "preprocessing": {
+              "id": "P5b",
+              "compound_splitting": {
+                "hyphen": "split",
+                "slash": "preserve"
+              },
+              "stopword_removal": {
+                "method": "conservative"
+              },
+              "stemming": {
+                "method": "porter"
+              }
+            },
+            "parameters": {
+              "k1": 1.5,
+              "b": 0.25
+            },
+            "evaluation": {
+              "split": "validation",
+              "retrieval_depth": 500,
+              "retrieval_cutoffs": [
+                10,
+                20,
+                50,
+                100,
+                200,
+                500
+              ],
+              "ranking_cutoffs": [
+                5,
+                10,
+                20
+              ],
+              "pool_sizes": [
+                50,
+                100,
+                200,
+                500
+              ]
+            }
+          },
+          "rankings_sha256": "333bd1aff0cc284f817048d3cbe8534ebd017dfb1aabd0f2af069759464c9923"
+        },
+        "d3_e5_f5": {
+          "config": {
+            "config_id": "d3_e5_f5",
+            "experiment_id": "D3",
+            "method": "dense",
+            "representation": {
+              "id": "F5",
+              "fields": [
+                "product_name",
+                "product_description",
+                "product_features"
+              ],
+              "serialization": "R1"
+            },
+            "query_representation": {
+              "method": "original"
+            },
+            "encoder": {
+              "checkpoint": "intfloat/e5-small-v2",
+              "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+              "tokenizer": "checkpoint",
+              "pooling": "mean",
+              "max_length": 512,
+              "truncation_side": "right",
+              "query_prefix": "query: ",
+              "document_prefix": "passage: ",
+              "dimensions": 384
+            },
+            "encoding": {
+              "device": "cpu",
+              "batch_size": 16,
+              "normalization": "l2",
+              "dtype": "float32"
+            },
+            "evaluation": {
+              "split": "validation",
+              "retrieval_depth": 500,
+              "retrieval_cutoffs": [
+                10,
+                20,
+                50,
+                100,
+                200,
+                500
+              ],
+              "ranking_cutoffs": [
+                5,
+                10,
+                20
+              ],
+              "pool_sizes": [
+                50,
+                100,
+                200,
+                500
+              ]
+            }
+          },
+          "rankings_sha256": "bd5f228124c9f138123f83f30a1bde29c6e2b91fe8d6a633dbf7b1000a4923f7"
+        }
+      },
+      "pools": {
+        "50": {
+          "path": "top50/r5-aware-d3_l200_a50_rrf_k30.csv",
+          "sha256": "952dd5901eaab68e75165932ac3af39eccb1684dc17af68330f1dd3c40999a33",
+          "n_candidates": 4800,
+          "n_short_queries": 0,
+          "live_parity": {
+            "path": "results/benchmarks/retrieval_cpu_r5/top50/r5-aware-d3_l200_a50_rrf_k30/parity.json",
+            "sha256": "b7fc0f6bf691d47030ffc4e451148989d13d56b24f3e1647145dfd26c867eceb"
+          }
+        },
+        "100": {
+          "path": "top100/r5-aware-d3_l200_a50_rrf_k30.csv",
+          "sha256": "d3d92d2bbd6a9cbc288c10350744691a69dfa030fbaf815c07995dba037f07df",
+          "n_candidates": 9600,
+          "n_short_queries": 0,
+          "live_parity": {
+            "path": "results/benchmarks/retrieval_cpu_r5/top100/r5-aware-d3_l200_a50_rrf_k30/parity.json",
+            "sha256": "b383681d61ae1c88e9a0b8c35490c6a14e0621dfc1ce091e246be548b2b57cb8"
+          }
+        }
+      }
+    },
+    {
+      "configuration": {
+        "config_id": "s4_f5-c_v_k1.5_b0.25_l500",
+        "method": "baseline",
+        "source_depth": "500",
+        "sparse_config_id": "s4_f5-c_v_k1.5_b0.25",
+        "dense_config_id": "",
+        "pair_id": "",
+        "alpha": "",
+        "rrf_k": ""
+      },
+      "source_manifest": {
+        "path": "results/hybrid/r5_validation/run_manifest.json",
+        "sha256": "e7b5968aee5a2bc9e33587985575494ec59e40285253a5cf0a545a0f91034bba"
+      },
+      "original_ranking": {
+        "path": "artifacts/r1_r2_readiness/selected_s4/s4_f5-c_v_k1.5_b0.25/predictions.csv",
+        "sha256": "4e0f7be00e6bc246df2f9ba0764d96892ede6ea7ca6d6d3fd6711a1a65778d47"
+      },
+      "original_metrics": {
+        "path": "results/hybrid/r5_validation/metrics_summary.csv",
+        "sha256": "a0657c3c41e06ddedc9b90399a3eb203bcde3cd013d2e5a47ea47c04d7ce6b67"
+      },
+      "sources": {
+        "s4_f5-c_v_k1.5_b0.25": {
+          "config": {
+            "config_id": "s4_f5-c_v_k1.5_b0.25",
+            "experiment_id": "S4",
+            "method": "bm25",
+            "representation": {
+              "id": "F5-C",
+              "fields": [
+                "product_name",
+                "product_description",
+                "product_features",
+                "product_class"
+              ],
+              "include_feature_keys": false
+            },
+            "preprocessing": {
+              "id": "P5b",
+              "compound_splitting": {
+                "hyphen": "split",
+                "slash": "preserve"
+              },
+              "stopword_removal": {
+                "method": "conservative"
+              },
+              "stemming": {
+                "method": "porter"
+              }
+            },
+            "parameters": {
+              "k1": 1.5,
+              "b": 0.25
+            },
+            "evaluation": {
+              "split": "validation",
+              "retrieval_depth": 500,
+              "retrieval_cutoffs": [
+                10,
+                20,
+                50,
+                100,
+                200,
+                500
+              ],
+              "ranking_cutoffs": [
+                5,
+                10,
+                20
+              ],
+              "pool_sizes": [
+                50,
+                100,
+                200,
+                500
+              ]
+            }
+          },
+          "rankings_sha256": "333bd1aff0cc284f817048d3cbe8534ebd017dfb1aabd0f2af069759464c9923"
+        }
+      },
+      "pools": {
+        "50": {
+          "path": "top50/s4_f5-c_v_k1.5_b0.25_l500.csv",
+          "sha256": "651d617dc0929e9e8e7fb91b9c3ad703ebb83e1c0fd92a60ffa9e1d8bce737db",
+          "n_candidates": 4793,
+          "n_short_queries": 1,
+          "live_parity": {
+            "path": "results/benchmarks/retrieval_cpu_r5/top50/s4_f5-c_v_k1.5_b0.25_l500/parity.json",
+            "sha256": "033cab95c5654509cb69e8b168d10732314b9553a1f93959993fbef3689eb19b"
+          }
+        },
+        "100": {
+          "path": "top100/s4_f5-c_v_k1.5_b0.25_l500.csv",
+          "sha256": "6ea8bb97f7d3c43f8bfe8dd822cf7a0518aeef03779d40dfa99d303b9ab11b76",
+          "n_candidates": 9495,
+          "n_short_queries": 2,
+          "live_parity": null
+        }
+      }
+    }
+  ]
+}

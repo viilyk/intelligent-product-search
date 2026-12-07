@@ -1,0 +1,363 @@
+{
+  "mode": "full",
+  "worker_pid": 45980,
+  "configuration": {
+    "config_id": "h2_l500_a50_rrf_k60",
+    "method": "rrf",
+    "source_depth": 500,
+    "sparse_config_id": "s3_bm25_f6_v_p5b",
+    "dense_config_id": "d4_e5_f7",
+    "pair_id": "H2",
+    "alpha": 0.5,
+    "rrf_k": 60
+  },
+  "phase": "end_to_end",
+  "query_ids": [
+    0,
+    28,
+    34,
+    40,
+    53,
+    62,
+    63,
+    67,
+    68,
+    69,
+    72,
+    82,
+    84,
+    95,
+    97,
+    107,
+    111,
+    117,
+    130,
+    134,
+    136,
+    141,
+    147,
+    155,
+    156,
+    161,
+    164,
+    168,
+    169,
+    177,
+    179,
+    181,
+    182,
+    184,
+    193,
+    209,
+    215,
+    219,
+    221,
+    226,
+    239,
+    240,
+    248,
+    251,
+    252,
+    256,
+    268,
+    273,
+    274,
+    288,
+    294,
+    295,
+    302,
+    306,
+    309,
+    310,
+    315,
+    320,
+    321,
+    323,
+    328,
+    332,
+    337,
+    341,
+    344,
+    346,
+    348,
+    363,
+    365,
+    372,
+    385,
+    389,
+    394,
+    397,
+    401,
+    406,
+    409,
+    419,
+    424,
+    427,
+    429,
+    431,
+    437,
+    442,
+    444,
+    447,
+    449,
+    453,
+    458,
+    461,
+    463,
+    464,
+    470,
+    483,
+    484,
+    485
+  ],
+  "n_warmup": 10,
+  "n_passes": 5,
+  "seed": 42,
+  "dataset_fingerprints": {
+    "product.csv": "d993926254572e6eba96c8fd87cc549a17fb91ad3748308036eee4cf92b10ac6",
+    "query.csv": "63b61660560fecc33ec490804c7e2b81402ee3e7c31a9cbb5e03736639f68e95",
+    "query_splits.csv": "246ba31e2c2b0d083e6343ad12ff01d757948dd81df17a1e44384d38a402799e",
+    "split_config.json": "128e770f3d482ab6389086cb8c5bf683aceecd71665dff2c3865688c2c041e76"
+  },
+  "source_configs": {
+    "sparse": {
+      "config_id": "s3_bm25_f6_v_p5b",
+      "experiment_id": "S3",
+      "method": "bm25",
+      "representation": {
+        "id": "F6",
+        "fields": [
+          "product_name",
+          "product_description",
+          "product_features",
+          "product_class",
+          "category hierarchy"
+        ],
+        "include_feature_keys": false
+      },
+      "preprocessing": {
+        "id": "P5b",
+        "compound_splitting": {
+          "hyphen": "split",
+          "slash": "preserve"
+        },
+        "stopword_removal": {
+          "method": "conservative"
+        },
+        "stemming": {
+          "method": "porter"
+        }
+      },
+      "parameters": {
+        "k1": 1.2,
+        "b": 0.75
+      },
+      "evaluation": {
+        "split": "validation",
+        "retrieval_depth": 500,
+        "retrieval_cutoffs": [
+          10,
+          20,
+          50,
+          100,
+          200,
+          500
+        ],
+        "ranking_cutoffs": [
+          5,
+          10,
+          20
+        ],
+        "pool_sizes": [
+          50,
+          100,
+          200,
+          500
+        ]
+      }
+    },
+    "dense": {
+      "config_id": "d4_e5_f7",
+      "experiment_id": "D4",
+      "method": "dense",
+      "representation": {
+        "id": "F7",
+        "fields": [
+          "product_name",
+          "product_description",
+          "product_class",
+          "category hierarchy"
+        ],
+        "serialization": "R1"
+      },
+      "query_representation": {
+        "method": "original"
+      },
+      "encoder": {
+        "checkpoint": "intfloat/e5-small-v2",
+        "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+        "tokenizer": "checkpoint",
+        "pooling": "mean",
+        "max_length": 512,
+        "truncation_side": "right",
+        "query_prefix": "query: ",
+        "document_prefix": "passage: ",
+        "dimensions": 384
+      },
+      "encoding": {
+        "device": "cpu",
+        "batch_size": 16,
+        "normalization": "l2",
+        "dtype": "float32"
+      },
+      "evaluation": {
+        "split": "validation",
+        "retrieval_depth": 500,
+        "retrieval_cutoffs": [
+          10,
+          20,
+          50,
+          100,
+          200,
+          500
+        ],
+        "ranking_cutoffs": [
+          5,
+          10,
+          20
+        ],
+        "pool_sizes": [
+          50,
+          100,
+          200,
+          500
+        ]
+      }
+    }
+  },
+  "initialization_seconds": 20.273209737,
+  "stem_cache_initialized": {
+    "hits": 6592616,
+    "misses": 69977,
+    "maxsize": 65536,
+    "currsize": 65536
+  },
+  "query_batch_size": 1,
+  "query_concurrency": 1,
+  "dense_wrapper_batch_limit": 16,
+  "precision": {
+    "sparse_score": "float64",
+    "dense_embeddings": "float32"
+  },
+  "output_budget": 50,
+  "latency": {
+    "end_to_end": {
+      "n_measurements": 480,
+      "mean_ms": 25.303894164583333,
+      "p50_ms": 25.16508,
+      "p95_ms": 28.435772899999996,
+      "min_ms": 20.321928,
+      "max_ms": 33.478107
+    }
+  },
+  "threads": {
+    "requested_environment": {
+      "OMP_NUM_THREADS": "2",
+      "MKL_NUM_THREADS": "2",
+      "OPENBLAS_NUM_THREADS": "2",
+      "VECLIB_MAXIMUM_THREADS": "2",
+      "TOKENIZERS_PARALLELISM": "false"
+    },
+    "requested_pytorch": {
+      "intra_op": 2,
+      "inter_op": 1
+    },
+    "observed_pytorch": {
+      "intra_op": 2,
+      "inter_op": 1
+    },
+    "observed_runtime_pools": [
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 2,
+        "prefix": "libopenblas",
+        "filepath": "/Users/macbook/Desktop/education/intelligent-product-search/.venv/lib/python3.11/site-packages/numpy/.dylibs/libopenblas64_.0.dylib",
+        "version": "0.3.23.dev",
+        "threading_layer": "pthreads",
+        "architecture": "Haswell"
+      },
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 2,
+        "prefix": "libiomp",
+        "filepath": "/Users/macbook/Desktop/education/intelligent-product-search/.venv/lib/python3.11/site-packages/functorch/.dylibs/libiomp5.dylib",
+        "version": null
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 2,
+        "prefix": "libscipy_openblas",
+        "filepath": "/Users/macbook/Desktop/education/intelligent-product-search/.venv/lib/python3.11/site-packages/scipy/.dylibs/libscipy_openblas.dylib",
+        "version": "0.3.30",
+        "threading_layer": "pthreads",
+        "architecture": "Haswell"
+      },
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 2,
+        "prefix": "libomp",
+        "filepath": "/Users/macbook/Desktop/education/intelligent-product-search/.venv/lib/python3.11/site-packages/sklearn/.dylibs/libomp.dylib",
+        "version": null
+      }
+    ],
+    "unobservable": [
+      "VECLIB_MAXIMUM_THREADS",
+      "TOKENIZERS_PARALLELISM",
+      "MKL_NUM_THREADS"
+    ],
+    "inconsistencies": []
+  },
+  "environment": {
+    "timestamp_utc": "2026-12-07T16:36:03.873168+00:00",
+    "system": {
+      "os": "Darwin",
+      "os_release": "22.6.0",
+      "os_version": "Darwin Kernel Version 22.6.0: Mon Apr 22 20:54:28 PDT 2024; root:xnu-8796.141.3.705.2~1/RELEASE_X86_64",
+      "architecture": "x86_64"
+    },
+    "hardware": {
+      "cpu_model": "i386",
+      "logical_cpu_count": 4,
+      "total_ram_bytes": 8589934592
+    },
+    "software": {
+      "python": "3.11.9",
+      "python_implementation": "CPython",
+      "python_executable": "/Users/macbook/Desktop/education/intelligent-product-search/.venv/bin/python",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pytorch": "2.2.2",
+      "sentence-transformers": "3.1.1",
+      "transformers": "4.44.2",
+      "tokenizers": "0.19.1"
+    },
+    "threading": {
+      "OMP_NUM_THREADS": "2",
+      "MKL_NUM_THREADS": "2",
+      "OPENBLAS_NUM_THREADS": "2",
+      "VECLIB_MAXIMUM_THREADS": "2",
+      "NUMEXPR_NUM_THREADS": null
+    },
+    "git": null
+  },
+  "stem_cache_after_queries": {
+    "hits": 6594238,
+    "misses": 69990,
+    "maxsize": 65536,
+    "currsize": 65536
+  }
+}

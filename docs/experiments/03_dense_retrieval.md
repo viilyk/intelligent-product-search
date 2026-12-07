@@ -319,3 +319,56 @@ R3 is complete with the tokenizer audit and compression check. The time budget d
 The tokenizer-only check sampled 192 products across four attribute-count strata. R1 truncated 70 products at 512 tokens. Values-only cut feature tokens by 74.30% and truncated one product, while dropping context for dimensions and boolean values. Compact keys and values saved 5.06% and truncated 66 products. The compact rules preserved component distinctions and retained original keys for three alias collisions. Selective key retention saved 0.09% with 70 products truncated and could remove useful context such as the pattern label. These sample results measure tokenization only.
 
 Defer values-only, compact keys and values, selective key retention, field reordering, field-aware token budgets, and field-wise dense retrieval. The earlier options in this section remain proposals for a future representation comparison.
+
+## 13. R4 supervised bi-encoder protocol
+
+Start both runs from the pinned E5-small-v2 checkpoint in `configs/dense/d3_e5_f5.json`. Use a shared-weight encoder with full fine-tuning, F5/R1 name, description and keys-and-values in the saved order, Q0 raw queries, the existing E5 prompts, and 512-token right truncation. Retain the saved pretrained F5/R1 run as the matched reference for subsequent full-catalog evaluation.
+
+Score normalized query and product embeddings by cosine similarity. In each pack, average `softplus((s_lower - s_higher) / 0.05)` over all present Exact > Partial, Exact > Irrelevant and Partial > Irrelevant comparisons with equal coefficients. Average pack losses within the batch. Use judged products only. Unjudged products and automatic in-batch negatives are excluded. Partial is the higher grade when paired with Irrelevant and the lower grade when paired with Exact.
+
+| Setting | Run specification |
+|---|---|
+| B1 | Uniform random draws from judged products within each grade. |
+| B2 | Target 50% hard slots independently for each available lower grade. The other slots use same-label random sampling. For odd pack counts, assign the extra hard slot in epoch 1 and the extra random slot in epoch 2. |
+| Matched schedule | Two epochs with up to 16 packs per eligible query per epoch, capped by the number of distinct label packs. Use one product per available grade. Skip single-label queries. Match the highest observed grade draw in every B1/B2 slot, including every Exact draw. |
+| Optimizer | AdamW, learning rate 2e-5, weight decay 0.01, linear decay, 10% warmup and gradient clipping at norm 1.0. |
+| Execution | Effective batch size 16 packs and seed 42. Set device microbatch size, corresponding gradient accumulation, and precision after the GPU smoke test. |
+
+For a requested hard draw, use the same label from the E5 F5 and BM25 F4 top-200 union first, then the additional saved BM25 F6-V, E5 F6 and MiniLM F1 top-200 pools, then expand the source union to 500 and 1,000. Use a same-label judged random fallback when the available hard options cannot supply a fresh draw. Deduplicate across retrievers and retain the rank of the product in every contributing source. Prefer fresh lower-grade products within each epoch and schedule hard slots first when they would otherwise compete with random slots for those products. Cycle a shared shuffled anchor ordering across epochs when its grade is scarce. Prefer packs unseen across epochs and allow cross-epoch repetition if the fixed anchor and available products require it.
+
+Generate packs with `python scripts/prepare_r4_packs.py`. The output under `results/train_retrieval/r4_packs/` contains B1 and B2 JSONL files and a manifest with the frozen input hashes, source artifact hashes, sampling provenance, realized hard counts, and training settings. The generator verifies label correctness, frozen split membership, matching budgets and anchors, uniqueness within each query and epoch, and deterministic generation. The completed B2 run below uses these packs. [Train-only diagnostic](../../results/train_retrieval/d3_e5_f5/diagnostic_summary.txt)
+
+### Completed B2 BF16 run
+
+The Kaggle notebook completed both epochs of mixed sampling on a Tesla T4. It used the pinned category-free E5-small-v2 F5/R1/Q0 setup, 512-token right truncation, full shared-weight fine-tuning, the graded loss above, an AdamW learning rate of 2e-5, and a microbatch of 2 with an effective batch of 16 packs. B2 used 8,708 train-only packs with matched anchors and budgets against the prepared B1 control. Realized hard shares were 49.96% of the Partial lower-grade draws and 47.73% of Irrelevant draws. B1 remains conditional. [Kaggle run](../../notebooks/08_r4_kaggle_training.ipynb) · [Run settings and epoch losses](../../results/r4/r4_b2/)
+
+Training took approximately **25 minutes**, manually observed. This excludes catalog encoding. Both epochs logged 273 updates and 4,354 packs. The mean logged update loss fell from **0.3200** to **0.1975**, with fluctuations within both epochs. All logged losses and gradient norms were finite and no overflow retries were recorded. No numerical instability was observed in the training logs.
+
+The epoch-2 B2 checkpoint degraded retrieval coverage and early ranking on frozen validation relative to the matched pretrained F5/R1 reference. Both returned 500 candidates on each of 96 queries. Strict metrics use 76 eligible queries. [Saved B2 validation artifacts](../../results/dense/r4_b2/) · [Saved pretrained baseline](../../results/dense/d3_e5_f5/)
+
+| Validation metric | Pretrained E5 F5/R1 | B2 BF16, epoch 2 | B2 − pretrained |
+|---|---:|---:|---:|
+| Strict R-cap@50 | 0.6153 | 0.5939 | −0.0215 |
+| Strict Recall@50 | 0.5138 | 0.5018 | −0.0120 |
+| Broad R-cap@50 | 0.7225 | 0.6968 | −0.0257 |
+| Broad Recall@50 | 0.2565 | 0.2502 | −0.0063 |
+| Judged@50 | 0.7360 | 0.6969 | −0.0392 |
+| Full NDCG@10 | 0.7195 | 0.6600 | −0.0595 |
+| Oracle NDCG@10, pool 50 | 0.9065 | 0.8765 | −0.0300 |
+| Oracle NDCG@10, pool 500 | 0.9590 | 0.9490 | −0.0100 |
+
+The completed catalog encoding took **822.93 seconds** (13 min 43 s) at **52.25 products/s** for 42,994 products with batch size 16. The GPU used BF16 computation and stored normalized float32 vectors. The Kaggle notebook preserves an interrupted encoding attempt and the successful retry. The CPU evaluator reused the completed index and timed fresh single-query encoding plus exact top-500 retrieval over 10 warmups and five measured passes. B2 p50/p95 were **22.85 / 28.17 ms**, compared with **21.89 / 24.87 ms** for the pretrained reference. The B2 index arrays occupy **63.31 MiB** and the index-plus-model estimate is **190.57 MiB**. These memory figures describe stored objects and model tensors. [B2 benchmark](../../results/dense/r4_b2/benchmark.json) · [Pretrained benchmark](../../results/dense/d3_e5_f5/benchmark.json)
+
+### Precision and embedding consistency
+
+The original automatic selector accepted `torch.cuda.is_bf16_supported()` on Tesla T4 because the check includes emulation by default. The current runner requests native support using `including_emulation=False`. The saved run retains its BF16 settings and outputs. [PyTorch CUDA API](https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_bf16_supported.html)
+
+The diagnostics notebook verified index dimensions, product ID alignment, finite values and unit norms. It re-encoded 100 randomly sampled products (seed 42) with the same final checkpoint and F5/R1 input in CPU FP32 and compared them with the stored GPU BF16-computed vectors. Cosine similarity was **0.999572 mean**, **0.999205 p5**, and **0.998633 minimum**. Mean L2 distance was **0.028607**. The check measures agreement of sampled product vectors across different hardware, precision and software, including Sentence Transformers 3.1.1 on CPU and 4.1.0 on GPU. It leaves the isolated effect of precision, ranking equivalence, and the effect of BF16 on training unresolved. [Executed diagnostics](../../notebooks/09_r4_diagnostics.ipynb)
+
+### R4 follow-up and hybrid handoff
+
+1. **B2-FP16** repeats mixed B2 from the same pretrained checkpoint with FP16 and the existing 2e-5 learning rate. Hold the packs, architecture, objective, schedule and other training settings fixed.
+2. **B3** reuses the B2 packs and the same FP16 setup, with learning rate **5e-6**. Compare it with B2-FP16 to assess the learning-rate change.
+3. Evaluate both epoch checkpoints where artifacts and catalog encoding budgets permit. Evaluate against the same frozen validation protocol and use comparable catalog inference settings for the FP16 follow-ups. Compare all dense configurations, pretrained and adapted, before unified hybrid refinement.
+
+Keep B1 random sampling, alternative losses and additional adaptation strategies conditional on the follow-up evidence. Restrict selection to validation and leave the test split reserved for final evaluation.

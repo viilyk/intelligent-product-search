@@ -56,12 +56,12 @@ Query-aware attribute selection must include the computational cost of the selec
 | TRN-03 | Negative sampling strategies | Improve discrimination between relevant and lexically similar irrelevant products | Supervised bi-encoder |
 | TRN-04 | Catalog expansion and drift | Assess retrieval robustness to changes in the product catalog | Generalization |
 
-R4 schedules a supervised bi-encoder baseline and a judged-negative comparison. Review and reuse the existing train retrieval artifacts. The E3 definitions remain in the general protocol.
+Initial graded B2 BF16 training and validation are complete. B2-FP16 and B3 are the active follow-ups. The E3 definitions remain in the general protocol. [R4 follow-up and handoff](experiments/03_dense_retrieval.md#r4-follow-up-and-hybrid-handoff)
 
 | Existing ID | Revisit condition |
 |---|---|
-| E3.1–E3.5 | Establish the required R4 baseline and matched full-catalog evaluation. Use evidence from that baseline before adding graded training or other optional variants. |
-| TRN-03 / E3.3–E3.4 | Compare ordinary judged negatives with judged hard negatives under R4. Use train judgments and keep Partial and Unjudged distinct from confirmed negatives. |
+| E3.1–E3.5 | Use the FP16 follow-ups and matched full-catalog validation results before revisiting alternative losses or additional adaptation strategies. |
+| TRN-03 / E3.3–E3.4 | Revisit the prepared B1 random control if the B2 follow-ups justify isolating the effect of hard sampling. Retain the train-only judgment safeguards. |
 | TRN-01 | Revisit the training query-group learning curve once a supervised baseline exists and the effect of available in-domain supervision is unclear. |
 | TRN-02 | Revisit cross-domain retrieval pretraining if the learning curve or other supervised validation evidence points to limited in-domain supervision or poor generalization. |
 

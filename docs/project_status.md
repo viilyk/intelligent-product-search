@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-12-07
 
-**Current stage:** R3 is complete after the dense tokenizer audit and compression check. R4 is next and retains the category-free E5 F5/R1 keys-and-values representation for comparison with the saved pretrained baseline. R2’s tuned S4 F5-V and F5-C-V remain provisional sparse candidates. [R3 closeout](experiments/03_dense_retrieval.md#r3-closeout-and-r4-representation) · [Executed optimization](../notebooks/07_sparse_optimization.ipynb)
+**Current stage:** R4 B2 BF16 training, GPU catalog encoding and epoch-2 validation are complete. B2 trails the matched pretrained E5 F5/R1 reference. B2-FP16 and lower-learning-rate B3 are the planned follow-ups before unified hybrid refinement. R2’s tuned S4 F5-V and F5-C-V remain provisional sparse candidates. [R4 results and roadmap](experiments/03_dense_retrieval.md#completed-b2-bf16-run)
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -212,7 +212,7 @@ The train-only retrieval export completed successfully for all four configured r
 | E5 F6 | 289,000 | 10,809 | 231/289 |
 | MiniLM F1 | 289,000 | 12,417 | 230/289 |
 
-Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges from .351 to .518. The export keeps unjudged candidates separate from confirmed negatives. Supervised training, negative sampling and hard negative mining are deferred.
+Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges from .351 to .518. The export keeps unjudged candidates separate from confirmed negatives. The initial R4 pack protocol now uses these exports and the E5 F5 train rankings. [R4 protocol](experiments/03_dense_retrieval.md#13-r4-supervised-bi-encoder-protocol)
 
 ## Remaining work and dependencies
 

@@ -111,6 +111,10 @@ The runner requires an existing matching catalog cache and validates it before l
 
 `scripts/run_dense_d3_d4.py` invokes the catalog and validation runners in the [temporary D3/D4 order](experiments/03_dense_retrieval.md#temporary-d3d4-execution-order). It skips result directories with all nine artifacts and a matching configuration snapshot. Existing partial or mismatched results are preserved and reported as failures. Later configurations continue after an encoding or evaluation failure. The queue exits nonzero if any configuration failed.
 
+## R4 bi-encoder training
+
+`scripts/prepare_r4_packs.py` verifies the frozen train manifests and produces deterministic B1 random and B2 mixed packs with matched anchors and label-specific provenance. `scripts/train_r4.py` fine-tunes the shared E5 model on CUDA using the available graded comparisons per pack, dynamic padding and gradient accumulation. It saves epoch checkpoints and update losses. GPU catalog encoding publishes the standard dense index files with the trained checkpoint hash and encoding settings. The dense evaluator checks the same identity and uses CPU query inference. [R4 protocol and results](experiments/03_dense_retrieval.md#13-r4-supervised-bi-encoder-protocol)
+
 ## Train retrieval preparation
 
 `scripts/prepare_train_retrieval.py` uses the frozen WANDS loader and sends only train query text to the retrievers. It retrieves against the full catalog before attaching cleaned train judgments. The default pool is top 1,000 per query and retriever. BM25 retains its positive-score rule and can return fewer candidates. Dense ranking retains finite nonpositive scores. Candidate ranks are one-based full-catalog retrieval ranks.

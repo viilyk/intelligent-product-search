@@ -1,19 +1,24 @@
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from sentence_transformers.models import Pooling
+
+from .dense_config import checkpoint_fingerprint
 
 
 class DenseEncoder:
     def __init__(self, settings: dict, device: str = "cpu"):
         if settings["tokenizer"] != "checkpoint":
             raise ValueError("DenseEncoder requires the checkpoint tokenizer.")
-        self.model = SentenceTransformer(
-            settings["checkpoint"],
-            revision=settings["revision"],
-            device=device,
-        )
+        checkpoint = settings["checkpoint"]
+        if "checkpoint_sha256" in settings:
+            if checkpoint_fingerprint(Path(checkpoint)) != settings["checkpoint_sha256"]:
+                raise ValueError(f"Local checkpoint checksum mismatch: {checkpoint}")
+            self.model = SentenceTransformer(checkpoint, device=device, local_files_only=True)
+        else:
+            self.model = SentenceTransformer(checkpoint, revision=settings["revision"], device=device)
 
         self.query_prefix = settings["query_prefix"]
         self.document_prefix = settings["document_prefix"]

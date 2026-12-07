@@ -81,7 +81,8 @@ def run_experiment(
     metadata = json.loads((index_path / "metadata.json").read_text(encoding="utf-8"))
 
     started = perf_counter()
-    encoder = make_encoder(config["encoder"], device=config["encoding"]["device"])
+    # Query inference follows the CPU reference even for a GPU-built R4 catalog.
+    encoder = make_encoder(config["encoder"], device="cpu")
     retriever = DenseRetriever(encoder, index)
     model_init_seconds = perf_counter() - started
     query_method = config["query_representation"]["method"]

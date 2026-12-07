@@ -17,7 +17,6 @@ import pandas as pd
 from intelligent_product_search.data import fingerprint, load_dataset
 from intelligent_product_search.preprocessing.representation import build_product_text
 from intelligent_product_search.retrieval.dense_config import (
-    BATCH_SIZE,
     catalog_cache_identity,
     load_config,
 )
@@ -65,13 +64,14 @@ def encode_catalog(
     ]
     serialization_seconds = perf_counter() - started
     started = perf_counter()
-    encoder = encoder_factory(config["encoder"].copy(), device="cpu")
+    encoder = encoder_factory(config["encoder"].copy(), device=config["encoding"]["device"])
     model_load_seconds = perf_counter() - started
     dimensions = config["encoder"]["dimensions"]
     embeddings = np.empty((len(texts), dimensions), dtype=np.float32)
     started = perf_counter()
-    for start in range(0, len(texts), BATCH_SIZE):
-        batch = texts[start : start + BATCH_SIZE]
+    batch_size = config["encoding"]["batch_size"]
+    for start in range(0, len(texts), batch_size):
+        batch = texts[start : start + batch_size]
         vectors = encoder.encode_documents(batch)
         if not isinstance(vectors, np.ndarray) or vectors.shape != (len(batch), dimensions):
             raise ValueError(f"{config_id}: unexpected embedding shape at catalog row {start}.")
@@ -155,6 +155,8 @@ def main() -> int:
     for path in paths:
         try:
             config = load_config(path)
+            if config["experiment_id"] == "R4":
+                raise ValueError("Use train_r4.py --encode for R4 GPU catalog caches.")
             encode_catalog(config, products, catalog_sha256, args.output_dir, encoder_factory)
         # A caller-supplied encoder can fail with backend-specific exceptions.
         except Exception as error:  # noqa: BLE001

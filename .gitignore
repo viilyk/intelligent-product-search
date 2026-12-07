@@ -45,3 +45,9 @@ Thumbs.db
 
 *.log
 /results/hybrid/validation/per_query_metrics.csv
+
+# Local R4 training state and transfer archives
+/AGENTS.md
+/results/r4/*/epoch_*/model/
+/results/r4/*/epoch_*/state.pt
+/r4-*.zip

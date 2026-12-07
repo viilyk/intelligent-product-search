@@ -45,6 +45,8 @@ def encode_catalog(
     catalog_sha256: str,
     output_dir: Path,
     encoder_factory: EncoderFactory,
+    *,
+    show_progress: bool = False,
 ) -> None:
     config_id = config["config_id"]
     path = output_dir / config_id
@@ -70,12 +72,17 @@ def encode_catalog(
     embeddings = np.empty((len(texts), dimensions), dtype=np.float32)
     started = perf_counter()
     batch_size = config["encoding"]["batch_size"]
-    for start in range(0, len(texts), batch_size):
-        batch = texts[start : start + batch_size]
-        vectors = encoder.encode_documents(batch)
-        if not isinstance(vectors, np.ndarray) or vectors.shape != (len(batch), dimensions):
-            raise ValueError(f"{config_id}: unexpected embedding shape at catalog row {start}.")
-        embeddings[start : start + len(batch)] = normalize_embeddings(vectors)
+    from tqdm.auto import tqdm
+
+    with tqdm(total=len(texts), desc=f"{config_id} catalog", unit="product",
+              disable=not show_progress) as progress:
+        for start in range(0, len(texts), batch_size):
+            batch = texts[start : start + batch_size]
+            vectors = encoder.encode_documents(batch)
+            if not isinstance(vectors, np.ndarray) or vectors.shape != (len(batch), dimensions):
+                raise ValueError(f"{config_id}: unexpected embedding shape at catalog row {start}.")
+            embeddings[start : start + len(batch)] = normalize_embeddings(vectors)
+            progress.update(len(batch))
     encoding_seconds = perf_counter() - started
 
     software = {"python": platform.python_version()}
@@ -108,6 +115,11 @@ def encode_catalog(
             )
         },
     }
+    if config["encoding"]["device"] == "cuda":
+        import torch
+
+        stats.update(gpu=torch.cuda.get_device_name(), cuda=torch.version.cuda,
+                     precision=config["encoding"].get("precision"))
     started = perf_counter()
     save_index(path, embeddings, product_ids, identity, stats)
     print(

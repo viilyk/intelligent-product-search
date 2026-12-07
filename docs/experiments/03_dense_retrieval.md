@@ -397,8 +397,30 @@ Each epoch logged 273 updates and 4,354 packs. The traces show finite losses and
 
 Measured T4 encoding took roughly **one quarter of the BF16 run's 822.93 seconds**, a **4.2× speedup** at catalog batch size 16. The GPU runs stored the same normalized float32 index format. The index arrays occupy 63.31 MiB and the index-plus-model object estimate is 190.57 MiB per run. These figures describe artifacts and model tensors. The CPU timing protocol and recorded environment match the earlier runs.
 
-### Final R4 experiment and hybrid handoff
+### Final R4 comparison and hybrid handoff
 
-**B1 Random** is the final planned R4 run. It uses the original B1 packs with FP16, 2e-5, and the same two epochs, microbatch 2, effective batch 16 and catalog batch 16 as B2-FP16. The pack review confirmed matched query/epoch/slot schedules, grade sets, and highest-grade anchors, including all Exact draws. Compare B1 with B2-FP16 on frozen validation to examine the sampling change. Keep both B1 checkpoints and encode the final checkpoint only. [B1 Kaggle workflow](../../notebooks/08_r4_kaggle_training.ipynb)
+R4 is complete on frozen validation. B1 Random used the original judged-only B1 packs, with matched query, epoch, slot, grade sets and highest-grade anchors against B2-FP16, including every Exact draw. The runs used the same FP16 Tesla T4 environment, learning rate of 2e-5, two epochs, microbatch 2, effective batch 16 and catalog batch 16. The saved epoch-order hashes match. Both B1 epochs were checkpointed and only epoch 2 was encoded. [B1 training artifacts](../../results/r4/r4_b1_random/) · [B1 validation artifacts](../../results/dense/r4_b1_random_e2/)
 
-Epoch-1 evaluation of B2-FP16 and B3 is deferred and the checkpoints are preserved. Compare the completed dense configurations after B1 before unified hybrid refinement. Leave other losses and adaptation strategies conditional and reserve the test split for final evaluation.
+| Standalone validation metric | D3 | B1 Random | B2 BF16 | B2-FP16 | B3 |
+|---|---:|---:|---:|---:|---:|
+| Strict R-cap@50 | .6153 | .5953 | .5939 | .5860 | .6050 |
+| Strict Recall@50 | .5138 | .5023 | .5018 | .4946 | .5079 |
+| Broad Recall@50 | .2565 | .2470 | .2502 | .2449 | .2604 |
+| Full NDCG@10 | .7195 | .6693 | .6600 | .6568 | .6901 |
+| Oracle NDCG@10, pool 50 | .9065 | .8882 | .8765 | .8650 | .8931 |
+
+The executed diagnostics reproduce the metrics and eligibility for all five dense and both selected S4 sparse rankings on 96 validation queries in 95 frozen groups. Strict metrics use 76 eligible queries. The table below reports the first run minus the second, with paired 95% percentile intervals from 10,000 query-group bootstrap replicates. The notebook contains the full set of paired comparisons, win/tie/loss counts, query examples and depth curves. [Executed diagnostics](../../notebooks/09_r4_diagnostics.ipynb)
+
+| Contrast | Strict R-cap@50 | Strict Recall@50 | Broad Recall@50 | Full NDCG@10 |
+|---|---|---|---|---|
+| B2-FP16 − B1 | −.0093 [−.0251, .0053] | −.0077 [−.0215, .0045] | −.0020 [−.0094, .0047] | −.0125 [−.0394, .0126] |
+| B2-FP16 − B2 | −.0079 [−.0196, .0041] | −.0071 [−.0178, .0034] | −.0052 [−.0121, −.0001] | −.0033 [−.0160, .0100] |
+| B3 − B2-FP16 | +.0190 [−.0005, .0391] | +.0133 [−.0013, .0287] | +.0155 [.0076, .0255] | +.0334 [.0094, .0590] |
+
+The sampling contrast leaves the direction of the effect uncertain. The precision contrast changes both training and catalog encoding precision, and historical BF16 provenance is less detailed. The lower FP16 learning rate improved Broad Recall@50 and Full NDCG@10, with uncertainty about the Strict gains. B3 leads adapted runs on Strict R-cap@50 and Full NDCG@10 and leads all runs on Broad Recall@50. All four adapted runs have lower Full NDCG@10 point estimates than D3. The intervals for B1, B2 and B2-FP16 are entirely below zero, while B3 is down .0294 with an upper interval bound near zero. The pointwise intervals describe validation-query uncertainty for the saved runs. They omit multiplicity correction and training-seed variability.
+
+B1 logged 273 updates and 4,354 packs per epoch. Mean update loss fell from .2931 to .1762 and p95 gradient norm from 8.18 to 7.73. The trace shows finite losses and norms, zero overflow retries and contiguous updates. The logs have no separate skipped-update counter. Like B2-FP16, B1 used 55 warmup updates before linear decay. The training loop took 409.1 seconds with peak allocated and reserved GPU memory of 1.275 and 1.459 GiB. Catalog encoding took 199.39 seconds (215.63 products/s), and CPU retrieval p50/p95 were 22.80/29.55 ms. The five runs share a 63.31 MiB index payload and 127.27 MiB model tensor footprint. These sizes describe stored arrays and model tensors. Runtime comparisons use the recorded environments. Historical B2 training took approximately 25 minutes by manual observation, and the measured B2-FP16 encoding throughput was 4.22 times the historical B2 throughput. [Timing and loss diagnostics](../../notebooks/09_r4_diagnostics.ipynb)
+
+**Candidate complementarity.** The notebook compares candidate and judged relevance overlap, unique Exact and Partial products, union recall and Oracle NDCG@10 for both S4 retrievers at depths 50, 100 and 500. At depth 500 **per retriever**, category-aware S4 + B3 reached .9173 Strict Recall and .9809 Oracle NDCG@10, versus .9103 and .9791 with D3. Their mean union sizes were approximately 776 and 778. With category-free S4, the corresponding Strict Recall and oracle values were .9093/.9800 for B3 and .8992/.9783 for D3. B2-FP16 supplied 137 Exact and 1,815 Partial judged query–product pairs outside both the category-aware S4 and D3 prefixes, and 165 Exact and 1,897 Partial outside both the category-free S4 and D3 prefixes. These counts describe known judgments, with Unjudged distinct from Irrelevant. The unions describe coverage at variable, unconstrained sizes and the oracle assumes ideal ranking. Fixed-budget hybrid effectiveness remains unmeasured.
+
+The preliminary dense shortlist is **D3** as the standalone reference, **B3** as the strongest adapted candidate, and **B2-FP16** for its complementary judged candidates. Epoch-one evaluation, further training, learning curves, alternative losses and additional adaptation strategies remain deferred. The test split remains reserved for final evaluation. [Deferred work](../experiment_backlog.md)

@@ -56,12 +56,12 @@ Query-aware attribute selection must include the computational cost of the selec
 | TRN-03 | Negative sampling strategies | Improve discrimination between relevant and lexically similar irrelevant products | Supervised bi-encoder |
 | TRN-04 | Catalog expansion and drift | Assess retrieval robustness to changes in the product catalog | Generalization |
 
-B2 BF16, B2-FP16 and B3 epoch-2 validation are complete. B1 Random is the final planned R4 run. The E3 definitions remain in the general protocol. [R4 follow-up and handoff](experiments/03_dense_retrieval.md#final-r4-experiment-and-hybrid-handoff)
+R4 is complete with the five-way validation comparison and B1 Random sampling control. The E3 definitions remain in the general protocol. [R4 follow-up and handoff](experiments/03_dense_retrieval.md#final-r4-comparison-and-hybrid-handoff)
 
 | Existing ID | Revisit condition |
 |---|---|
-| E3.1–E3.5 | Use the completed FP16 runs and final B1 comparison before revisiting alternative losses or additional adaptation strategies. |
-| B2-FP16 and B3 epoch 1 | Checkpoints are preserved. Revisit catalog encoding and validation if checkpoint selection becomes relevant to final pipeline selection. |
+| E3.1–E3.5 | Further training, alternative losses and additional adaptation strategies remain conditional on a specific validation finding from the completed stage or subsequent hybrid comparisons. |
+| R4 epoch one | Revisit encoding and validation of preserved checkpoints if checkpoint selection becomes relevant to final pipeline selection. |
 | TRN-01 | Revisit the training query-group learning curve once a supervised baseline exists and the effect of available in-domain supervision is unclear. |
 | TRN-02 | Revisit cross-domain retrieval pretraining if the learning curve or other supervised validation evidence points to limited in-domain supervision or poor generalization. |
 

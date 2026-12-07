@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-12-07
 
-**Current stage:** R4 B2 BF16, B2-FP16 and B3 epoch-2 validation are complete. B3 is the strongest adapted run, while pretrained E5 F5/R1 retains the best strict top-50 retrieval and early ranking. B1 Random is prepared as the final R4 sampling control. The B2-FP16 and B3 epoch-1 checkpoints are preserved for deferred evaluation. Unified hybrid refinement follows the completed dense comparison. [R4 results and handoff](experiments/03_dense_retrieval.md#completed-fp16-follow-ups)
+**Current stage:** R4 supervised dense retrieval is complete. D3 leads strict top-50 retrieval and early ranking, B3 is the strongest adapted run, and B2-FP16 contributes complementary judged candidates. These three configurations form the preliminary shortlist for subsequent hybrid experiments. [R4 results and handoff](experiments/03_dense_retrieval.md#final-r4-comparison-and-hybrid-handoff)
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -18,7 +18,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
 | Dense encoding and exact search | Pinned CPU encoder, sequential catalog runner, NumPy persistence, cache validation and exact cosine top-K are implemented and tested. See [dense catalog encoding](#dense-catalog-encoding) for run evidence. The validation runner is implemented and integration-tested with synthetic inputs for all five configurations. The ten configured D1–D4 validation runs are complete. |
-| Further experiments | S4 and S5 are complete. S6 and further preprocessing remain conditional. R3 dense representation and R4 supervised bi-encoder adaptation precede R5 query understanding and hybrid refinement and R6 cross-encoder reranking. |
+| Further experiments | S4 and S5 are complete. S6 and further preprocessing remain conditional. R3 dense representation and R4 supervised bi-encoder adaptation are complete. R5 covers query understanding and hybrid refinement, followed by R6 cross-encoder reranking. |
 
 The earlier sparse-stage pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 

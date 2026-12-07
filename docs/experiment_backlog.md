@@ -2,9 +2,12 @@
 
 This document tracks optional experiments and research directions. Experiments promoted to an active protocol retain the status specified there.
 
-Experiments should be scheduled based on observed limitations, expected system-level improvements and available time. The [December 7 roadmap amendment](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) schedules the dense tokenizer audit and field-wise retrieval, supervised bi-encoder adaptation, Q1 transfer and Q2 at their respective stages. R2 completed S4 and S5. BM25F remains conditional because the category-weight results did not isolate a repeated-term scoring failure. BM25F, further preprocessing, optional representation changes, Q3/Q4, learning curves and cross-domain transfer retain evidence-based revisit conditions.
+Experiments should be scheduled based on observed limitations, expected system-level improvements and available time. The [December 7 roadmap amendment](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) schedules supervised bi-encoder adaptation, Q1 transfer and Q2 at their respective stages. R3 closed after the tokenizer audit and compression check. R2 completed S4 and S5. BM25F remains conditional because the category-weight results did not isolate a repeated-term scoring failure. BM25F, further preprocessing, optional representation changes, Q3/Q4, learning curves and cross-domain transfer retain evidence-based revisit conditions.
 
 ## 1. Product Representation
+
+R4 retains E5 F5/R1 keys and values for a matched comparison with the saved pretrained baseline. Values-only, compact keys and values, selective key retention, field reordering, field-aware token budgets, and field-wise dense retrieval are deferred under the current time budget. On 192 products, values-only saved 74.30% of feature tokens and removed attribute context. Compact keys and values saved 5.06% with collision fallback, and selective retention saved 0.09%. Revisit these candidates in a controlled quality and cost comparison. [R3 closeout](experiments/03_dense_retrieval.md#r3-closeout-and-r4-representation)
+
 
 | ID | Experiment | Hypothesis | Target stage |
 |---|---|---|---|

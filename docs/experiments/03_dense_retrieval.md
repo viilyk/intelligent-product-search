@@ -88,7 +88,7 @@ Reconsider Q2 as a dense-specific weighted combination of separately encoded que
 | D6 | Category-aware retrieval | Q0/Q1 on selected representations; consider Q2/Q3/Q4 under their existing priorities; reuse product vectors when possible |
 | D7 | Sparse–dense comparison (E2.2/E2.4) | Controlled matched-field comparisons and independently optimized comparisons; reuse saved outputs |
 
-D0 checkpoint and CPU feasibility checks are verified. The catalog-wide token-length and retained-field audit (§4.2), the attribute audit (§4.3), the approximately 1,000-product pilot, and a consolidated model-card and license record remain deferred. The full-catalog run provides measured encoding costs. It leaves token retention, representative length effects and peak memory open.
+D0 checkpoint and CPU feasibility checks are verified. R3 completed the catalog-wide token-length and field-retention audit and the targeted attribute audit. The proposed encoding pilot and consolidated model-card and license record remain open. [Executed audit](../../notebooks/04_dense_retrieval_audit.ipynb)
 
 The D1 F1 and four D2 F2 catalog indexes are complete and cache-validated. Validation retrieval and efficiency measurements are recorded in the [D1/D2 validation report](#10-d1d2-validation-report). Held-out evaluation remains reserved for the locked system.
 
@@ -108,7 +108,7 @@ The five configurations below ran in this order. The three E5 field-composition 
 
 All five retain the existing R1 field serialization, pinned checkpoint settings, original Q0 queries, CPU batch size 16 and frozen validation protocol. R1 retains feature keys and values in stored order for F5 and F6. Each configuration completes catalog encoding or cache reuse before validation evaluation begins. The queue retains completed results, reports failures and attempts subsequent configurations.
 
-The paired MiniLM F1/F2 representation comparison is now reported in §11.2. Retrieval error analysis, sparse–dense complementarity and candidate overlap, the tokenization and truncation audit (§4.2), and the product attribute audit (§4.3) remain pending. Held-out evaluation remains reserved for the locked system.
+The paired MiniLM F1/F2 representation comparison is reported in §11.2. The subsequent R1 error analysis covers sparse–dense complementarity and candidate overlap. Section 12 records the R3 audit and handoff. Held-out evaluation remains reserved for the locked system.
 
 Budget: D1–D4 require 10–11 unique full-catalog encodings (depending on reuse of F1); D5 adds approximately 2–5, giving 12–16 if all planned variants run. D6 query-only changes do not require new product embeddings. This is a planning estimate, not a commitment to exhaustive runs. Use measured D1/D2 encoding throughput and planned memory measurements to set the remaining budget; prioritize a working baseline and the core F2/F5 comparisons. Document any deferred or reduced runs. Optional optimizations must not block supervised adaptation and the complete pipeline.
 
@@ -302,7 +302,7 @@ E5 F5 and F7 had positive paired differences against E5 F2, and E5 F5 had a posi
 
 Discontinue further MS MARCO experiments and retain its D2 artifacts as a historical comparison. Its F2 Strict R-cap@50 was .5034, with a negative paired difference against F2 BM25 and against each of the other D2 models.
 
-Representation and fine-tuning decisions remain provisional until the tokenization and truncation audit (§4.2) and the product attribute audit (§4.3). Retrieval error analysis and sparse–dense complementarity analysis, including candidate overlap and complementary misses, remain pending. Final pipeline selection and held-out evaluation remain pending.
+The R1 error analysis and R3 tokenizer audit are complete. Section 12 records the representation retained for R4. Final pipeline selection and held-out evaluation remain pending.
 
 
 ## 12. R3 representation refinement
@@ -310,3 +310,12 @@ Representation and fine-tuning decisions remain provisional until the tokenizati
 Complete D0 on actual model tokenizers before choosing new encoding runs. Measure effective lengths, truncation and retained tokens by field, including prompts and special tokens. Use the results to prioritize bounded serialization and field-order contrasts. Keep a strong category-free dense representation. Attribute filtering, deduplication, grouping and field-aware budgets depend on audit evidence and measured token cost. Reuse matching encodings and set a catalog encoding budget before execution.
 
 Compare concatenated text with field-wise embeddings at fixed weights. For unit query vector `q` and unit field vectors `v_f`, the weighted sum of cosine similarities equals the inner product of `q` with the precomputed sum `Σ w_f v_f`. Cosine search on the normalized aggregate instead divides that score by the product-specific norm of the sum and can change rankings. Specify missing fields, weight renormalization and zero aggregate handling before comparing. Both formulations can store one aggregate vector per product for a fixed weight setting. Evaluate cost and quality on the same catalog and queries. R4 then uses a matched pretrained reference for supervised adaptation. [Roadmap amendment](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
+
+
+### R3 closeout and R4 representation
+
+R3 is complete with the tokenizer audit and compression check. The time budget defers additional pretrained catalog encoding. R4 retains the existing category-free E5-small-v2 F5/R1 representation, with name, description and structured key–value pairs in the saved order, Q0, and a 512-token right-truncation limit. Use the same pinned checkpoint as the adaptation starting point and the saved `d3_e5_f5` run as the matched pretrained reference so the comparison isolates adaptation. [Executed audit](../../notebooks/04_dense_retrieval_audit.ipynb) · [Saved baseline](../../results/dense/d3_e5_f5/)
+
+The tokenizer-only check sampled 192 products across four attribute-count strata. R1 truncated 70 products at 512 tokens. Values-only cut feature tokens by 74.30% and truncated one product, while dropping context for dimensions and boolean values. Compact keys and values saved 5.06% and truncated 66 products. The compact rules preserved component distinctions and retained original keys for three alias collisions. Selective key retention saved 0.09% with 70 products truncated and could remove useful context such as the pattern label. These sample results measure tokenization only.
+
+Defer values-only, compact keys and values, selective key retention, field reordering, field-aware token budgets, and field-wise dense retrieval. The earlier options in this section remain proposals for a future representation comparison.

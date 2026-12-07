@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-12-07
 
-**Current stage:** R2 sparse retrieval refinement is complete through S4 and S5. Retain tuned S4 F5-V and F5-C-V as provisional category-free and catalog category-aware candidates. Weighted Field BM25 is implemented and evaluated. The next roadmap stage is R3 dense representation refinement. [Current roadmap](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) · [Executed optimization](../notebooks/07_sparse_optimization.ipynb)
+**Current stage:** R3 is complete after the dense tokenizer audit and compression check. R4 is next and retains the category-free E5 F5/R1 keys-and-values representation for comparison with the saved pretrained baseline. R2’s tuned S4 F5-V and F5-C-V remain provisional sparse candidates. [R3 closeout](experiments/03_dense_retrieval.md#r3-closeout-and-r4-representation) · [Executed optimization](../notebooks/07_sparse_optimization.ipynb)
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -216,9 +216,11 @@ Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges f
 
 ## Remaining work and dependencies
 
-The [December 7 amendment](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) governs active work. R2 has completed S4 and S5. R3 dense representation precedes R4 supervised bi-encoder adaptation. R5 covers Q1 transfer, weighted Q2 and updated hybrid selection. R6 covers controlled pretrained and supervised cross-encoder comparisons, including pools of 50 and 100. R7 covers final pipeline benchmarking, lock, refit and held-out evaluation. [S4/S5 results](experiments/01_sparse_retrieval.md#13-s4-and-s5-optimization)
+The [December 7 amendment](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) governs active work. R2 completed S4 and S5. R3 closed without additional pretrained catalog encoding. R4 uses the saved E5 F5/R1 baseline. R5 covers Q1 transfer, weighted Q2 and updated hybrid selection. R6 covers controlled pretrained and supervised cross-encoder comparisons, including pools of 50 and 100. R7 covers final pipeline benchmarking, lock, refit and held-out evaluation. [S4/S5 results](experiments/01_sparse_retrieval.md#13-s4-and-s5-optimization)
 
 The R2 validation ablation yields Strict R-cap@50 of 0.6185 for F5-V, 0.6452 for class-only, 0.6364 for hierarchy-only and 0.6430 for both. F6-V retains the highest pool-50 Oracle NDCG@10. S4 carried forward F5-V and class-only, with F6-V as a historical control. The four P0/P5b RRF runs trail standalone P5b on the reported metrics. The best fused Strict R-cap@50 is 0.6331. Retain the single P5b path for this comparison. [Executed results](../notebooks/06_sparse_retrieval_refinement.ipynb)
+
+The 192-product compression check saved 74.30% of feature tokens with values-only, 5.06% with compact keys and values, and 0.09% with selective key retention. Values-only lost useful key context. These variants, field reordering, field-aware budgets, and field-wise retrieval are deferred. [R3 closeout](experiments/03_dense_retrieval.md#r3-closeout-and-r4-representation)
 
 ### December 6 handoff (historical)
 

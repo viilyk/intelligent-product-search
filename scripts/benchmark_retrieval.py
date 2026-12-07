@@ -25,6 +25,21 @@ SHORTLIST = (
     "d4_e5_f6_l50",
     "d1_minilm_f1_l50",
 )
+R5_SHORTLIST = (
+    "r5-free-d3_l500_a50_score",
+    "r5-free-d3_l100_a50_rrf_k60",
+    "r5-free-b3_l200_a50_rrf_k30",
+    "r5-aware-d3_l200_a75_score",
+    "r5-aware-d3_l100_a50_rrf_k60",
+    "r5-aware-d3_l200_a50_rrf_k30",
+    "r5-aware-d3_l500_a50_score",
+    "h2_l500_a50_rrf_k60",
+    "h2_l100_a50_rrf_k30",
+    "h1_l200_a50_rrf_k30",
+    "s4_f5_v_k1.5_b0.25_l500",
+    "s4_f5-c_v_k1.5_b0.25_l500",
+    "s3_bm25_f6_v_p5b_l500",
+)
 THREAD_ENV = {
     "OMP_NUM_THREADS": "2",
     "MKL_NUM_THREADS": "2",
@@ -129,6 +144,10 @@ def _worker_command(args, config_id, phase, directory):
     ]
     for name in ("configs_dir", "results_dir", "data_dir", "splits_dir", "indexes_dir"):
         command.extend(("--" + name.replace("_", "-"), str(getattr(args, name))))
+    if getattr(args, "r5", False):
+        command.extend(("--r5", "--output-budget", str(args.output_budget)))
+        if args.sparse_results_dir is not None:
+            command.extend(("--sparse-results-dir", str(args.sparse_results_dir)))
     if args.smoke:
         command.append("--smoke")
     return command
@@ -170,22 +189,25 @@ def _run_isolated(args, config_id, phase, directory):
         raise RuntimeError(f"{config_id} {phase}: {exc} See {log}.") from exc
 
 
-def _frontier(records):
+def _frontier(records, metric="strict_rcap50"):
     return [
         row["config_id"]
         for row in records
         if not any(
-            other["strict_rcap50"] >= row["strict_rcap50"]
+            other[metric] >= row[metric]
             and other["p95_ms"] <= row["p95_ms"]
-            and (other["strict_rcap50"] > row["strict_rcap50"] or other["p95_ms"] < row["p95_ms"])
+            and (other[metric] > row[metric] or other["p95_ms"] < row["p95_ms"])
             for other in records
         )
     ]
 
 
 def _run_shortlist(args):
-    chosen = set(args.config_id or SHORTLIST)
-    configs = [config_id for config_id in SHORTLIST if config_id in chosen]
+    r5 = getattr(args, "r5", False)
+    shortlist = R5_SHORTLIST if r5 else SHORTLIST
+    chosen = set(args.config_id or shortlist)
+    configs = [config_id for config_id in shortlist if config_id in chosen]
+    metric = f"strict_rcap{args.output_budget}" if r5 else "strict_rcap50"
     output = args.output_dir
     output.mkdir(parents=True, exist_ok=False)
     results = []
@@ -201,7 +223,7 @@ def _run_shortlist(args):
                 if phase == "parity":
                     if not report["passed"]:
                         raise ValueError(f"Ranking parity failed. See {directory / 'parity.json'}.")
-                    record["strict_rcap50"] = report["strict_rcap50"]
+                    record[metric] = report[metric]
                 if phase == "end_to_end":
                     summary = report["latency"]["end_to_end"]
                     record.update(p50_ms=summary["p50_ms"], p95_ms=summary["p95_ms"])
@@ -225,7 +247,8 @@ def _run_shortlist(args):
             "requested_pytorch_threads": TORCH_THREADS,
             "target_machine": {"physical_cores": 2, "logical_cores": 4},
             "configurations": results,
-            "pareto_frontier_config_ids": _frontier(eligible),
+            "pareto_frontier_config_ids": _frontier(eligible, metric),
+            **({"output_budget": args.output_budget, "frontier_metric": metric} if r5 else {}),
             "frontier_scope": "successfully measured selected configurations"
             if not args.smoke
             else None,
@@ -236,7 +259,11 @@ def _run_shortlist(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config-id", action="append", choices=SHORTLIST)
+    parser.add_argument("--config-id", action="append")
+    parser.add_argument("--r5", action="store_true", help="Benchmark the approved R5 shortlist.")
+    parser.add_argument("--output-budget", type=int, choices=(50, 100),
+                        help="Measure one R5 budget. The R5 default measures both.")
+    parser.add_argument("--sparse-results-dir", type=Path, help="Override the archived R5 S4 source root.")
     parser.add_argument(
         "--smoke", action="store_true", help="Use three queries and one measured pass."
     )
@@ -249,8 +276,24 @@ def main():
     parser.add_argument("--worker-phase", choices=PHASES, help=argparse.SUPPRESS)
     args = parser.parse_args()
     args.indexes_dir = args.indexes_dir or args.results_dir / "dense/catalog_indexes"
+    shortlist = R5_SHORTLIST if args.r5 else SHORTLIST
+    if unknown := set(args.config_id or ()) - set(shortlist):
+        parser.error(f"Unknown configuration IDs: {sorted(unknown)}")
+    if not args.r5 and (args.output_budget is not None or args.sparse_results_dir is not None):
+        parser.error("--output-budget and --sparse-results-dir require --r5.")
     if args.worker_phase is None:
-        return _run_shortlist(args)
+        if not args.r5 or args.output_budget is not None:
+            return _run_shortlist(args)
+        root = args.output_dir
+        root.mkdir(parents=True, exist_ok=False)
+        status = 0
+        for budget in (50, 100):
+            args.output_budget = budget
+            args.output_dir = root / f"top{budget}"
+            status |= _run_shortlist(args)
+        return status
+    if args.r5 and args.output_budget is None:
+        parser.error("An R5 worker requires an output budget.")
     if len(args.config_id or ()) != 1:
         parser.error("A worker requires exactly one configuration.")
     if any(os.environ.get(key) != value for key, value in THREAD_ENV.items()):

@@ -161,6 +161,36 @@ def test_parity_checks_each_source_and_exports_hybrid_reference(modules, tmp_pat
     assert reference.read_text().splitlines()[0] == "query_id,product_id,rank,score"
 
 
+def test_r5_parity_uses_saved_fused_prefix_at_budget_100(modules, tmp_path):
+    _, worker = modules
+    config = next(c for c in worker.build_configurations(r5=True)
+                  if c.config_id == "r5-aware-d3_l200_a75_score")
+    sparse_result = ranking([2, 1], [3, 2])
+    dense_result = ranking([1, 3], [0.5, 0])
+    sparse = SimpleNamespace(search=lambda query, k: sparse_result)
+    dense = SimpleNamespace(search=lambda query, k: dense_result)
+    calls = []
+
+    def fuse(sparse_ranking, dense_ranking, *, k):
+        calls.append(k)
+        return worker._prefix(worker._combine(config, sparse_ranking, dense_ranking), k)
+
+    hybrid = SimpleNamespace(search_sources=lambda _: (sparse_result, dense_result), fuse=fuse)
+    result = worker._parity(
+        [{"query_id": 7, "query": "desk"}],
+        sparse,
+        dense,
+        hybrid,
+        config,
+        {config.sparse_config_id: {7: sparse_result}, config.dense_config_id: {7: dense_result}},
+        tmp_path,
+        top_k=100,
+        saved_fused={7: ranking([3], [1])},
+    )
+    assert calls == [100]
+    assert [(d["scope"], d["cutoff"]) for d in result["discrepancies"]] == [("score", 100)]
+
+
 def test_common_inputs_verify_artifacts_without_loading_relevance_labels(
     modules, tmp_path, monkeypatch
 ):

@@ -101,10 +101,10 @@ def _timed(timings, name, operation, *args, **kwargs):
     return result
 
 
-def component_search(query, sparse, dense, hybrid):
+def component_search(query, sparse, dense, hybrid, *, top_k=TOP_K):
     """Run the same retrieval stages with separate monotonic timers."""
     timings = {}
-    depth = hybrid.source_depth if hybrid is not None else TOP_K
+    depth = hybrid.source_depth if hybrid is not None else top_k
     if sparse is not None:
         sparse_result = _timed(
             timings, "sparse_retrieval", lambda: sparse.search(build_query_text(query), k=depth)
@@ -115,19 +115,20 @@ def component_search(query, sparse, dense, hybrid):
         )
         dense_result = _timed(timings, "dense_index_search", dense.index.search, vector, depth)
     if hybrid is not None:
-        ranked = _timed(timings, "fusion", hybrid.fuse, sparse_result, dense_result, k=TOP_K)
+        ranked = _timed(timings, "fusion", hybrid.fuse, sparse_result, dense_result, k=top_k)
     else:
         ranked = sparse_result if sparse is not None else dense_result
     return ranked, timings
 
 
-def _parity(queries, sparse, dense, hybrid, config, rankings, output):
+def _parity(queries, sparse, dense, hybrid, config, rankings, output, *, top_k=TOP_K,
+            saved_fused=None, match_standalone_budget=False):
     failures = []
     references = {}
     for query in queries:
         query_id = int(query["query_id"])
         text = build_query_text(query)
-        depth = config.source_depth
+        depth = top_k if hybrid is None and match_standalone_budget else config.source_depth
         if hybrid is not None:
             live_sparse, live_dense = hybrid.search_sources(text)
         checks = []
@@ -140,10 +141,13 @@ def _parity(queries, sparse, dense, hybrid, config, rankings, output):
             actual = live_dense if hybrid is not None else dense.search(text, k=depth)
             checks.append(("dense", depth, actual, expected_dense))
         if hybrid is not None:
-            expected = _prefix(_combine(config, expected_sparse, expected_dense), TOP_K)
+            expected = (
+                _prefix(saved_fused[query_id], top_k) if saved_fused is not None
+                else _prefix(_combine(config, expected_sparse, expected_dense), top_k)
+            )
             references[query_id] = expected
-            actual = hybrid.fuse(live_sparse, live_dense, k=TOP_K)
-            checks.append((config.method, TOP_K, actual, expected))
+            actual = hybrid.fuse(live_sparse, live_dense, k=top_k)
+            checks.append((config.method, top_k, actual, expected))
         for scope, cutoff, actual, expected in checks:
             rtol, atol = SCORE_TOLERANCES[scope]
             mismatch = ranking_difference(actual, expected, rtol=rtol, atol=atol)
@@ -202,9 +206,16 @@ def _memory_estimates(sparse, dense, dense_cache):
 
 
 def _prepare_inputs(args):
-    saved = args.results_dir / "hybrid/validation"
+    r5 = getattr(args, "r5", False)
+    config_id = args.config_id[0]
+    r5_configs = build_configurations(r5=True) if r5 else []
+    config = next((c for c in r5_configs if c.config_id == config_id), None)
+    if config is None:
+        saved = args.results_dir / "hybrid/validation"
+        config = next(c for c in build_configurations() if c.config_id == config_id)
+    else:
+        saved = args.results_dir / "hybrid/r5_validation"
     manifest = read_json(saved / "run_manifest.json")
-    config = next(c for c in build_configurations() if c.config_id == args.config_id[0])
     table = pd.read_csv(saved / "configurations.csv", keep_default_na=False)
     row = table.loc[table["config_id"].eq(config.config_id)].to_dict("records")
     expected = {key: "" if value is None else value for key, value in asdict(config).items()}
@@ -257,6 +268,9 @@ def _prepare_inputs(args):
         if source_id is None:
             continue
         path = args.results_dir / family / source_id
+        if r5 and source_id.startswith("s4_"):
+            root = args.sparse_results_dir
+            path = root / source_id if root else Path(manifest["source_runs"][source_id]["directory"])
         source = read_json(path / "config.json")
         source_data = read_json(path / "dataset.json")
         if (
@@ -293,6 +307,16 @@ def _prepare_inputs(args):
                 }
     quality = None
     if args.worker_phase == "parity":
+        cutoff = args.output_budget if r5 else TOP_K
+        if r5 and config_id.startswith("r5-"):
+            name = f"{config_id}.csv"
+            exported = saved / "predictions" / name
+            if fingerprint(exported) != manifest["prediction_file_sha256"][name]:
+                raise ValueError(f"Saved fused ranking digest mismatch for {config_id}.")
+            rankings[config_id] = _read_rankings(
+                exported, set(validation_ids), set(products["product_id"]), config.method
+            )
+
         with (saved / "metrics_summary.csv").open(newline="", encoding="utf-8") as file:
             rows = [
                 row
@@ -300,7 +324,7 @@ def _prepare_inputs(args):
                 if row["config_id"] == config.config_id
                 and row["split"] == "validation"
                 and row["metric"] == "strict_r_cap"
-                and row["k"] == "50"
+                and row["k"] == str(cutoff)
             ]
         if len(rows) != 1 or rows[0]["n_eligible"] != "76" or rows[0]["n_queries"] != "96":
             raise ValueError(
@@ -308,7 +332,7 @@ def _prepare_inputs(args):
             )
         quality = float(rows[0]["mean"])
         if not 0 <= quality <= 1:
-            raise ValueError("Saved Strict R-cap@50 is outside [0, 1].")
+            raise ValueError(f"Saved Strict R-cap@{cutoff} is outside [0, 1].")
     return (
         products,
         queries.to_dict("records"),
@@ -339,8 +363,10 @@ def _write_timings(directory, phase, measurements, queries):
 def run_worker(args, marker, thread_env, torch_threads):
     torch.set_num_threads(torch_threads["intra_op"])
     torch.set_num_interop_threads(torch_threads["inter_op"])
-    products, queries, config, sources, rankings, fingerprints, history, quality = _prepare_inputs(
-        args
+    r5 = getattr(args, "r5", False)
+    top_k = args.output_budget if r5 else TOP_K
+    products, queries, config, sources, rankings, fingerprints, history, quality = (
+        _prepare_inputs(args)
     )
     if args.smoke:
         queries = queries[:3]
@@ -381,7 +407,7 @@ def run_worker(args, marker, thread_env, torch_threads):
         marker("initialized")
 
     def search(query):
-        return retrieval.search(build_query_text(query), k=TOP_K)
+        return retrieval.search(build_query_text(query), k=top_k)
 
     output = args.output_dir
     report = {
@@ -405,9 +431,13 @@ def run_worker(args, marker, thread_env, torch_threads):
             "dense_embeddings": "float32" if dense is not None else None,
         },
     }
+    if r5:
+        report["output_budget"] = top_k
     if phase == "parity":
-        report.update(_parity(queries, sparse, dense, hybrid, config, rankings, output))
-        report["strict_rcap50"] = quality
+        report.update(_parity(queries, sparse, dense, hybrid, config, rankings, output,
+                              top_k=top_k, saved_fused=rankings.get(config.config_id),
+                              match_standalone_budget=r5))
+        report[f"strict_rcap{top_k}"] = quality
     elif phase == "end_to_end":
         timings = measure_latency(search, queries, warmup, passes, SEED)
         report["latency"] = _write_timings(output, phase, {"end_to_end": timings}, queries)
@@ -415,7 +445,7 @@ def run_worker(args, marker, thread_env, torch_threads):
         samples = defaultdict(list)
 
         def instrumented(query):
-            result, timings = component_search(query, sparse, dense, hybrid)
+            result, timings = component_search(query, sparse, dense, hybrid, top_k=top_k)
             for name, value in timings.items():
                 samples[name, query["query_id"]].append(value)
             return result

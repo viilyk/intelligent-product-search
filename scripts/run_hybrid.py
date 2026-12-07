@@ -28,6 +28,7 @@ from intelligent_product_search.retrieval.fusion import (
 from intelligent_product_search.retrieval.hybrid_artifacts import (
     HYBRID_EVALUATION,
     HYBRID_PAIRS,
+    R5_PAIRS,
     SOURCE_DEPTHS,
     load_hybrid_inputs,
 )
@@ -50,14 +51,19 @@ class Configuration:
     rrf_k: int | None = None
 
 
-def build_configurations() -> list[Configuration]:
+def build_configurations(*, r5: bool = False) -> list[Configuration]:
     """Build the joint hybrid grid and unique source-depth-matched baselines."""
+    pairs = R5_PAIRS if r5 else HYBRID_PAIRS
+    depths = (100, 200, 500) if r5 else SOURCE_DEPTHS
     configs = []
     for (pair_id, (sparse_id, dense_id)), depth, alpha in product(
-        HYBRID_PAIRS.items(), SOURCE_DEPTHS, SPARSE_WEIGHTS
+        pairs.items(), depths, SPARSE_WEIGHTS
     ):
         suffix = f"{pair_id.lower()}_l{depth}_a{int(alpha * 100):02d}"
-        for k in RRF_SMOOTHING:
+        if r5 and depth == 100 and alpha != 0.5:
+            continue
+        smoothing = ((30, 60) if alpha == 0.5 else (60,)) if r5 else RRF_SMOOTHING
+        for k in smoothing:
             configs.append(
                 Configuration(
                     f"{suffix}_rrf_k{k}", "rrf", depth, sparse_id, dense_id, pair_id, alpha, k
@@ -66,15 +72,16 @@ def build_configurations() -> list[Configuration]:
         configs.append(
             Configuration(f"{suffix}_score", "score", depth, sparse_id, dense_id, pair_id, alpha)
         )
+    expected_rrf, expected_score = (60, 42) if r5 else (240, 60)
     if (
-        sum(c.method == "rrf" for c in configs) != 240
-        or sum(c.method == "score" for c in configs) != 60
-        or len({c.config_id for c in configs}) != 300
+        sum(c.method == "rrf" for c in configs) != expected_rrf
+        or sum(c.method == "score" for c in configs) != expected_score
+        or len({c.config_id for c in configs}) != expected_rrf + expected_score
     ):
-        raise RuntimeError("Expected 240 RRF and 60 score fusion configurations with unique IDs.")
+        raise RuntimeError("Unexpected fusion grid counts or duplicate configuration IDs.")
 
     for column, family in enumerate(("sparse", "dense")):
-        source_ids = dict.fromkeys(pair[column] for pair in HYBRID_PAIRS.values())
+        source_ids = dict.fromkeys(pair[column] for pair in pairs.values())
         for source_id, depth in product(source_ids, SOURCE_DEPTHS):
             configs.append(
                 Configuration(
@@ -165,10 +172,12 @@ def run_experiment(
     output_dir: Path,
     config_ids: tuple[str, ...] = (),
     export_ids: tuple[str, ...] = (),
+    r5: bool = False,
+    sparse_results_dir: Path | None = None,
 ) -> None:
     if output_dir.exists():
         raise FileExistsError(f"Output directory already exists: {output_dir}")
-    grid = build_configurations()
+    grid = build_configurations(r5=True) if r5 else build_configurations()
     selected = set(config_ids) or {config.config_id for config in grid}
     exports = set(export_ids)
     unknown = selected - {config.config_id for config in grid}
@@ -178,8 +187,10 @@ def run_experiment(
         raise ValueError(f"Prediction exports must be evaluated: {sorted(exports - selected)}")
     configs = [config for config in grid if config.config_id in selected]
 
+    source_options = {"pairs": R5_PAIRS, "sparse_results_dir": sparse_results_dir} if r5 else {}
     inputs = load_hybrid_inputs(
-        configs_dir=configs_dir, results_dir=results_dir, data_dir=data_dir, splits_dir=splits_dir
+        configs_dir=configs_dir, results_dir=results_dir, data_dir=data_dir, splits_dir=splits_dir,
+        **source_options,
     )
     query_ids = sorted(inputs.qrels)
     manifest = {
@@ -309,8 +320,10 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=PROJECT_ROOT / "data/raw/wands")
     parser.add_argument("--splits-dir", type=Path, default=PROJECT_ROOT / "data/splits")
     parser.add_argument(
-        "--output-dir", type=Path, default=PROJECT_ROOT / "results/hybrid/validation"
+        "--output-dir", type=Path
     )
+    parser.add_argument("--r5", action="store_true", help="Run the bounded Q0 R5 fusion grid.")
+    parser.add_argument("--sparse-results-dir", type=Path, help="Override the R5 sparse source root.")
     parser.add_argument("--config-id", action="append", default=[], help="Evaluate only this ID.")
     parser.add_argument(
         "--export-predictions",
@@ -320,16 +333,22 @@ def main() -> None:
         help="Save the ranking for this evaluated configuration.",
     )
     args = parser.parse_args()
+    default_output = "r5_validation" if args.r5 else "validation"
+    output = args.output_dir or PROJECT_ROOT / "results/hybrid" / default_output
+    if args.sparse_results_dir and not args.r5:
+        parser.error("--sparse-results-dir requires --r5.")
     run_experiment(
         configs_dir=args.configs_dir,
         results_dir=args.results_dir,
         data_dir=args.data_dir,
         splits_dir=args.splits_dir,
-        output_dir=args.output_dir,
+        output_dir=output,
         config_ids=tuple(args.config_id),
         export_ids=tuple(args.export_predictions),
+        r5=args.r5,
+        sparse_results_dir=args.sparse_results_dir,
     )
-    print(f"Results: {args.output_dir}", flush=True)
+    print(f"Results: {output}", flush=True)
 
 
 if __name__ == "__main__":

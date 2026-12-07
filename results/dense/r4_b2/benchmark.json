@@ -1,0 +1,52 @@
+{
+    "index_build_seconds": null,
+    "index_load_seconds": 0.40872413299803156,
+    "model_init_seconds": 0.9666167349932948,
+    "catalog_cache_reused": true,
+    "catalog_encoding": {
+        "config_id": "r4_b2",
+        "serialization_seconds": 1.5008631790001346,
+        "model_load_seconds": 1.1881860419998702,
+        "encoding_seconds": 822.929411348,
+        "products_per_second": 52.24506428755979,
+        "product_count": 42994,
+        "embedding_bytes": 66038784,
+        "software": {
+            "python": "3.13.16",
+            "numpy": "2.1.3",
+            "pandas": "2.3.3",
+            "torch": "2.11.0+cu130",
+            "transformers": "4.51.3",
+            "sentence-transformers": "4.1.0"
+        },
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "logical_cpu_count": 4,
+        "thread_environment": {
+            "OMP_NUM_THREADS": null,
+            "MKL_NUM_THREADS": null,
+            "OPENBLAS_NUM_THREADS": null,
+            "VECLIB_MAXIMUM_THREADS": null,
+            "NUMEXPR_NUM_THREADS": null,
+            "TOKENIZERS_PARALLELISM": "false"
+        }
+    },
+    "latency": {
+        "retrieval_depth": 500,
+        "n_warmup": 10,
+        "n_passes": 5,
+        "seed": 42,
+        "n_measurements": 480,
+        "mean_ms": 23.065553758333333,
+        "p50_ms": 22.846356,
+        "p95_ms": 28.17230419999999,
+        "min_ms": 18.530261,
+        "max_ms": 38.752808
+    },
+    "memory": {
+        "index_array_bytes": 66382736,
+        "index_estimated_bytes": 66383096,
+        "index_serialized_bytes": 66385246,
+        "model_tensor_bytes": 133448192,
+        "retriever_estimated_bytes": 199831288
+    }
+}

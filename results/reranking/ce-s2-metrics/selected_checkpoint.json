@@ -1,0 +1,10 @@
+{
+  "run": "CE-S2",
+  "candidate": "best-intermediate",
+  "checkpoint": "screen-step-136",
+  "step": 136,
+  "epoch": 1,
+  "provider": "s4_f5-c_v_k1.5_b0.25_l500",
+  "budget": 100,
+  "full_ndcg@10": 0.7336899978492064
+}

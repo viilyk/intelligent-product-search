@@ -114,7 +114,7 @@ Optional experiments should be prioritized when they:
 
 The held-out test split must not be used to prioritize backlog experiments.
 
-Deferred experiments remain optional. R5 Q0 hybrid refinement is complete and R6 reranking is next. The initial hybrid runs remain historical references. Use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
+Deferred experiments remain optional. R5 Q0 hybrid refinement is complete. R6 has completed pretrained comparisons and both matched supervised runs. The initial hybrid runs remain historical references. Use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
 
 | Deferred experiment | Priority and revisit condition |
 |---|---|
@@ -229,11 +229,13 @@ Preserve original technical expressions where decomposition introduces additiona
 Evaluate the effect on retrieval quality, false matches, term frequencies, and index statistics.
 ## R6 cross-encoder follow-ups
 
-Revisit only when validation errors or CPU feasibility justify the cost. The [R6 protocol](experiments/07_cross_encoder_reranking.md) allows one targeted quality follow-up and a conditional matched secondary loss run.
+The current quality priority is retrieval–reranker score fusion on frozen validation pools. CE-R4 is the reference (Ettin 68M, F5/R1, Q0, 256 tokens, 0.7483 Full NDCG@10 with category-aware R5 at budget 50). Pretrained checkpoint, representation, length and 68M size comparisons and both R6.3 objectives are complete. CE-S1 and CE-S2 trailed matched CE-R4. [R6 results and artifacts](experiments/07_cross_encoder_reranking.md#14-rerun-inventory-and-next-quality-priority)
 
-| Area | Deferred work |
+| Area | Planned or deferred work |
 |---|---|
-| Inputs and pools | F2, R0/R2 and additional representation grids, 128-token inputs, query-aware feature selection, pools of 25/200/500 and field-aware truncation absent systematic field loss |
-| CPU inference | Batch-size grid, length-aware batching, INT8 and ONNX Runtime |
-| Training and scoring | Distillation, learned score fusion, listwise objectives, random-versus-mixed sampling ablation, alternative learning-rate grid and dynamic or model-based hard mining |
-| Checkpoint alternatives | Ettin 68M as a possible targeted quality follow-up. MiniLM-L4-v2 remains a fallback if Ettin cannot run within the budget. |
+| Next quality comparison | Retrieval–reranker score fusion using saved original provider scores or ranks and pretrained raw logits |
+| Possible later quality work | Larger pretrained rerankers and cross-encoder-based hard mining from cleaned train judgments |
+| Deferred training | CE-S3, distillation, listwise objectives, sampling ablations and learning-rate grids |
+| Deferred inputs and CPU work | Further representation and pool-size grids, CPU batch-size grids, length-aware batching, INT8 and ONNX Runtime |
+
+Use the frozen splits and evaluator. Keep the final test split isolated through validation selection and configuration lock.

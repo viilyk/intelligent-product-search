@@ -1,0 +1,16 @@
+{
+  "1_Pooling/config.json": "6147ee30f9df2901f83bc99fbbae3951a64ba3333db85252164c0e849888a67b",
+  "2_Dense/config.json": "b2a82c8f8d4ea4c5b87af1e633f65a5348f44d1c0c7f2de2913d17f9973080b3",
+  "2_Dense/model.safetensors": "9fc1da205afc3e0255338891d08b32849d3bef8750c7c35916c63851b88d3c84",
+  "3_LayerNorm/config.json": "f3d06c06d736484f4a308c6e27a057c500c109cb372e9a0702bce14afa3952f1",
+  "3_LayerNorm/model.safetensors": "2d6d92c738695f2985c472d23dee7819c1c7a72125fb9a1179a0d2c3cbfda5b3",
+  "4_Dense/config.json": "0025e3b35cee1a6508f38e90524450075319b0b8cc0c34d4dfcbf56af5ca9ba0",
+  "4_Dense/model.safetensors": "46400f4023aa98f52c0a7bf934c2396e83c5d49e584d356ea97a10f8da0aaa22",
+  "config.json": "de2d1d2f63fea40e28850f4b678c8e026ef399a72fbba2b157b391378e48f81a",
+  "config_sentence_transformers.json": "40f4f04ef433832604df9ebf3d97f094eff6a10f462cbafd77663858737e609e",
+  "model.safetensors": "22528b7e533698d8cd5c4836fe12f040ca84bbe51ad174b01ecf254577fe8f9b",
+  "modules.json": "d8394ab6c24cb0fb80229dafb886fac022ff489e757e3e6ed7d69603d5ae5942",
+  "sentence_bert_config.json": "3084164002c0bca01b0259c5327123803fce32e660a57feb93184ffead186fc8",
+  "tokenizer.json": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+  "tokenizer_config.json": "f5227b675e0bd36d684727504543114c43f1abd6c579a31e81d6cfd8d1203f8d"
+}

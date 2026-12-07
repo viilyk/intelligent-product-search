@@ -1,4 +1,4 @@
-"""Generate and verify matched R4 supervision packs from saved train exports."""
+"""Generate and verify R4 or R6.3 supervision packs from saved train exports."""
 
 import argparse
 import csv
@@ -19,6 +19,16 @@ SOURCES = ("d3_e5_f5", "s3_bm25_f4_p5b", "s3_bm25_f6_v_p5b", "d4_e5_f6", "d1_min
 SEED = 42
 EPOCHS = 2
 PACK_CAP = 16
+R63_DEPTHS = (100, 200, 500, 1000)
+R63_PRETRAINED = {
+    "config_id": "CE-R4",
+    "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+    "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+    "representation": "F5/R1",
+    "fields": ["product_name", "product_description", "product_features"],
+    "query_representation": "Q0",
+    "max_length": 256,
+}
 
 
 def read_json(path):
@@ -97,7 +107,10 @@ def load_training_inputs(exports, splits_dir):
     return train.set_index("query_id").query_group_id.to_dict(), grades, ranked, reference, artifact_hashes
 
 
-def hard_tier(ranks):
+def hard_tier(ranks, depths=()):
+    if depths:
+        best = min(ranks.values(), default=1001)
+        return next((tier for tier, depth in enumerate(depths) if best <= depth), len(depths))
     if any(ranks.get(s, 1001) <= 200 for s in SOURCES[:2]):
         return 0
     best = min(ranks.values(), default=1001)
@@ -113,9 +126,14 @@ def hard_tier(ranks):
 TIERS = ("primary_top200", "additional_top200", "expanded_top500", "expanded_top1000", "random_fallback")
 
 
-def generate(groups, grades, ranked):
+def tier_names(depths):
+    return (*[f"union_top{depth}" for depth in depths], "random_fallback") if depths else TIERS
+
+
+def generate(groups, grades, ranked, *, cap=PACK_CAP, depths=()):
     rng = Random(SEED)
-    by_condition = {"B1": [], "B2": []}
+    by_condition = {"B2": []} if depths else {"B1": [], "B2": []}
+    names = tier_names(depths)
     for q, group in groups.items():
         labels = {label: sorted(pid for pid, grade in grades[q].items() if grade == label)
                   for label in LABELS}
@@ -123,8 +141,8 @@ def generate(groups, grades, ranked):
         if len(labels) < 2:
             continue
         anchor_label, *lower = labels
-        count = min(PACK_CAP, prod(map(len, labels.values())))
-        tiers = {pid: hard_tier(ranked[q].get(pid, {})) for grade in lower for pid in labels[grade]}
+        count = min(cap, prod(map(len, labels.values())))
+        tiers = {pid: hard_tier(ranked[q].get(pid, {}), depths) for grade in lower for pid in labels[grade]}
         used_packs = {condition: set() for condition in by_condition}
         anchor_order = rng.sample(labels[anchor_label], len(labels[anchor_label]))
         for epoch in range(1, EPOCHS + 1):
@@ -162,7 +180,7 @@ def generate(groups, grades, ranked):
                                 "source_ranks": ranked[q].get(anchor, {})}]
                     for grade, pid in zip(lower, selected, strict=True):
                         hard = slot in hard_slots[grade]
-                        sampling = TIERS[tiers[pid]] if hard else "random"
+                        sampling = names[tiers[pid]] if hard else "random"
                         members.append({"label": grade, "product_id": pid, "sampling": sampling,
                                         "source_ranks": ranked[q].get(pid, {})})
                     epoch_rows[slot] = {"epoch": epoch, "query_id": q, "query_group_id": group,
@@ -171,7 +189,8 @@ def generate(groups, grades, ranked):
     return by_condition
 
 
-def verify(packs, groups, grades, ranked):
+def verify(packs, groups, grades, ranked, *, cap=PACK_CAP, depths=()):
+    names = tier_names(depths)
     summaries = {}
     schedules = {}
     for condition, rows in packs.items():
@@ -202,14 +221,14 @@ def verify(packs, groups, grades, ranked):
                 if (
                     grades[q].get(pid) != label or m["source_ranks"] != ranks
                     or (i == 0 and mode != "matched_anchor")
-                    or (i > 0 and mode != "random" and (condition == "B1" or mode != TIERS[hard_tier(ranks)]))
+                    or (i > 0 and mode != "random" and (condition == "B1" or mode != names[hard_tier(ranks, depths)]))
                 ):
                     raise ValueError("Invalid product, label or source provenance.")
                 per_grade[label][mode] += 1
                 per_grade[label]["appearances"] += 1
                 if i > 0 and mode != "random":
                     hard_requests[q, epoch, label] += 1
-                if i > 0 and hard_tier(ranks) < 4:
+                if i > 0 and hard_tier(ranks, depths) < len(names) - 1:
                     per_grade[label]["lower_in_any_top1000"] += 1
                 if (q, pid) in unique_pairs:
                     per_grade[label]["repeat_appearances"] += 1
@@ -219,7 +238,7 @@ def verify(packs, groups, grades, ranked):
             counts = Counter(judged.values())
             if len(counts) >= 2:
                 for epoch in range(1, EPOCHS + 1):
-                    expected_budgets[q, epoch] = min(PACK_CAP, prod(counts.values()))
+                    expected_budgets[q, epoch] = min(cap, prod(counts.values()))
         if budgets != expected_budgets or repeated["within_epoch"]:
             raise ValueError("Pack budgets or within-epoch uniqueness differ from the protocol.")
         expected_requests = Counter()
@@ -232,10 +251,13 @@ def verify(packs, groups, grades, ranked):
             raise ValueError("Hard request counts differ from the protocol.")
         for stats in per_grade.values():
             lower_count = stats["appearances"] - stats["matched_anchor"]
-            fulfilled = sum(stats[key] for key in TIERS[:-1])
+            fulfilled = sum(stats[key] for key in names[:-1])
             stats["lower_draws"] = lower_count
             stats["hard_requests"] = fulfilled + stats["random_fallback"]
             stats["fulfilled_hard_draws"] = fulfilled
+            if depths:
+                stats["realized_hard_share"] = fulfilled / lower_count if lower_count else None
+                stats["random_fallback"] += 0
         schedules[condition] = matched
         summaries[condition] = {
             "packs": len(rows), "packs_by_epoch": dict(Counter(r["epoch"] for r in rows)),
@@ -244,7 +266,7 @@ def verify(packs, groups, grades, ranked):
             "comparisons": dict(combinations), "repeated_packs": dict(repeated),
             "unique_query_product_pairs": len(unique_pairs), "products_by_label": per_grade,
         }
-    if schedules["B1"] != schedules["B2"]:
+    if "B1" in schedules and schedules["B1"] != schedules["B2"]:
         raise ValueError("B1 and B2 anchor draws or budgets differ.")
     return summaries
 
@@ -253,18 +275,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exports", type=Path, default=ROOT / "results/train_retrieval")
     parser.add_argument("--splits-dir", type=Path, default=ROOT / "data/splits")
-    parser.add_argument("--output", type=Path, default=ROOT / "results/train_retrieval/r4_packs")
+    parser.add_argument("--stage", choices=("r4", "r63"), default="r4")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    r63 = args.stage == "r63"
+    if args.output is None:
+        args.output = (ROOT / "results/reranking/r63-packs" if r63
+                       else ROOT / "results/train_retrieval/r4_packs")
     if args.output.exists():
         parser.error(f"Output already exists: {args.output}")
     groups, grades, ranked, baseline, artifact_hashes = load_training_inputs(args.exports, args.splits_dir)
-    packs = generate(groups, grades, ranked)
-    summaries = verify(packs, groups, grades, ranked)
-    if packs != generate(groups, grades, ranked):
+    cap = 32 if r63 else PACK_CAP
+    depths = R63_DEPTHS if r63 else ()
+    packs = generate(groups, grades, ranked, cap=cap, depths=depths)
+    summaries = verify(packs, groups, grades, ranked, cap=cap, depths=depths)
+    if packs != generate(groups, grades, ranked, cap=cap, depths=depths):
         raise ValueError("Same-seed regeneration differs.")
     manifest = {
         "format_version": 1, "split": "train", "seed": SEED, "epochs": EPOCHS,
-        "max_packs_per_query_per_epoch": PACK_CAP, "hard_target_per_available_lower_grade": 0.5,
+        "max_packs_per_query_per_epoch": cap, "hard_target_per_available_lower_grade": 0.5,
         "query_ids": list(groups), "baseline": baseline["retriever_config"],
         "python_version": platform.python_version(),
         "fingerprints": baseline["fingerprints"], "sources": list(SOURCES),
@@ -279,22 +308,35 @@ def main():
         },
         "summary": summaries,
     }
+    if r63:
+        diagnostics = summaries["B2"]
+        diagnostics["train_queries"] = len(groups)
+        diagnostics["single_grade_queries"] = sum(len(set(judged.values())) == 1 for judged in grades.values())
+        diagnostics["no_judgment_queries"] = sum(not judged for judged in grades.values())
+        manifest.pop("training")
+        manifest["pretrained"] = R63_PRETRAINED
+        manifest["hard_candidate_union_depths"] = list(depths)
+        manifest["summary"] = diagnostics
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=args.output.parent, prefix=".r4-packs-") as temp:
+    with TemporaryDirectory(dir=args.output.parent, prefix=f".{args.stage}-packs-") as temp:
         staging = Path(temp) / "export"
         staging.mkdir()
         manifest["file_sha256"] = {}
         for condition, rows in packs.items():
-            path = staging / f"{condition}.jsonl"
+            path = staging / ("packs.jsonl" if r63 else f"{condition}.jsonl")
             with path.open("w", encoding="utf-8") as file:
                 for row in rows:
                     file.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
             manifest["file_sha256"][path.name] = fingerprint(path)
+        if r63:
+            summary_path = staging / "summary.json"
+            summary_path.write_text(json.dumps(diagnostics, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            manifest["file_sha256"][summary_path.name] = fingerprint(summary_path)
         with (staging / "manifest.json").open("w", encoding="utf-8") as file:
             json.dump(manifest, file, indent=2, sort_keys=True)
             file.write("\n")
         staging.rename(args.output)
-    print(json.dumps(summaries, indent=2))
+    print(json.dumps(manifest["summary"], indent=2))
 
 
 if __name__ == "__main__":

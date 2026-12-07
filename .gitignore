@@ -54,3 +54,7 @@ Thumbs.db
 # Reranking intermediate artifacts
 results/reranking/*.zip
 results/reranking/*/rankings.csv
+# Nested R6 validation rankings and local checkpoint copies
+/results/reranking/*/epoch-*/rankings.csv
+/results/reranking/*/best-intermediate/rankings.csv
+/results/reranking/*/epoch-*/checkpoint/

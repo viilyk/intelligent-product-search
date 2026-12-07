@@ -1,6 +1,6 @@
 # Cross-encoder Reranking Experimental Protocol
 
-**Status:** R6.1, R6.2 and the final pretrained size comparison completed on Kaggle T4.
+**Status:** The pretrained comparisons and R6.3 CE-S1 and CE-S2 completed on Kaggle T4.
 
 ## 1. Scope and fixed inputs
 
@@ -19,7 +19,7 @@ Use `results/reranking/r6_validation_pools/manifest.json` and matching no-rerank
 
 ## 2. Architecture and scoring
 
-Use an encoder-only cross-encoder with native pair tokenization and pretrained scalar scoring head. Score each query–product pair independently using raw logits; sort descending with ascending product ID for exact ties. Do not mix retrieval scores into CE scores. Reject nonfinite scores. Preserve all pool members in the reranked output.
+Use an encoder-only cross-encoder with native pair tokenization and pretrained scalar scoring head. Score each query–product pair independently using raw logits; sort descending with ascending product ID for exact ties. Use raw logits alone for the completed cross-encoder controls. Planned retrieval–reranker score fusion is a separate pipeline comparison. Reject nonfinite scores. Preserve all pool members in the reranked output.
 
 Use original text, native tokenization and dynamic padding. No sparse stemming, stopword removal or forced lowercasing. Retain the query when truncating product text; include special tokens in the effective limit. Use checkpoint-native formatting and attention masks. Offline GPU evaluation scores the deduplicated union of top-100 pairs across providers once per configuration; reuse scores for top-50 and top-100. Cache identity includes dataset/pool fingerprints, checkpoint revision or trained checkpoint hash, tokenizer, representation and scoring settings (including precision/backend). GPU scores are not a substitute for live CPU quality/latency verification.
 
@@ -29,9 +29,9 @@ Use original text, native tokenization and dynamic padding. No sparse stemming, 
 |---|---|---|
 | R6.0 | Verify pools, model compatibility, scalar scoring, tokenization and CPU/T4 feasibility | Separate environment for ModernBERT; do not modify validated retrieval environment |
 | R6.1 | Compare feasible pretrained checkpoints on F5/R1, Q0, 256 tokens | Skip incompatible models; retain MiniLM as fallback |
-| R6.2 | On the leading checkpoint, test F5-C/R1 at 256 and the selected representation at 512 | Field-aware truncation only if audit identifies material field loss |
-| R6.3 | Fine-tune selected pretrained model; evaluate each epoch on frozen pools | Second matched loss run if budget permits |
-| R6.4 | Compare saved quality results and select finalists across providers and 50/100 | At most one targeted quality follow-up if justified |
+| R6.2 | Completed three Ettin 32M representations at 512, with the original 256-token configuration as reference | Original F5/R1 retained |
+| R6.3 | Completed both matched supervised objectives on the frozen pools | CE-S3 deferred |
+| R6.4 | Prioritize retrieval–reranker score fusion before selecting finalists | Larger pretrained rerankers and cross-encoder hard mining are possible later quality experiments |
 | R6.5 | CPU screening and full benchmark of bounded finalists; select pipelines | No mandatory inference optimization grid |
 
 ### 3.1. Pretrained checkpoints
@@ -42,7 +42,7 @@ Use original text, native tokenization and dynamic padding. No sparse stemming, 
 | CE2 | `cross-encoder/ettin-reranker-17m-v1` | Compact candidate |
 | CE3 | `cross-encoder/ettin-reranker-32m-v1` | Quality candidate |
 
-Checkpoint availability, revisions, licenses and compatibility must be verified before execution. Ettin 68M is a conditional quality follow-up. MiniLM-L4-v2 is a fallback if Ettin cannot run within the time budget. Do not add larger checkpoints automatically. Record actual model and software identity. Compare all feasible models using the same product fields and frozen pools. Keep the validated retrieval environment intact.
+Checkpoint availability, revisions, licenses and compatibility must be verified before execution. Ettin 68M was evaluated in the final pretrained size comparison. MiniLM-L4-v2 is a fallback if Ettin cannot run within the time budget. Do not add larger checkpoints automatically. Record actual model and software identity. Compare all feasible models using the same product fields and frozen pools. Keep the validated retrieval environment intact.
 
 ### 3.2. Product representation
 
@@ -50,15 +50,17 @@ F5/R1 uses name, description and structured key–value attributes in the existi
 
 ## 4. Supervised training
 
-Start from the selected pretrained scalar-head checkpoint and use full fine-tuning. Prepare shared graded mixed packs by extending the R4 sampler rather than rebuilding the training infrastructure. Use cleaned train judgments and existing train retrieval exports (E5 F5, BM25 F4, BM25 F6-V, E5 F6, MiniLM F1 where available and compatible). No new retrieval export is required unless existing artifacts are insufficient.
+Use full fine-tuning from CE-R4, `cross-encoder/ettin-reranker-68m-v1` at revision `d166fa88ddde3c42bc3ee92f7df476d941c8204a`, with raw Q0 queries, F5/R1 (Name → Description → Features), and a 256-token pair limit with product-only right truncation. Pretrained experiments are closed. Prepare shared graded mixed packs by extending the R4 sampler rather than rebuilding the training infrastructure. Use cleaned train judgments and existing train retrieval exports (E5 F5, BM25 F4, BM25 F6-V, E5 F6, MiniLM F1 where available and compatible). No new retrieval export is required unless existing artifacts are insufficient.
 
 - Up to 32 packs per eligible query per epoch, two epochs. Each pack contains one judged product per available grade; skip single-grade queries for matched objectives.
 - Sample highest-grade anchors uniformly from judged products; lower grades target 50% hard slots independently. Use deduplicated same-grade candidates from top-100 source unions, expanding to 200/500/1000 if needed. Use same-grade random fallback. Preserve R4 diversity, deterministic sampling and provenance rules. Unjudged products and automatic in-batch negatives are excluded.
 - Save a single shared pack schedule for both objectives, recording query coverage, realized grade/hard counts, fallback, duplicates and input lengths. A short feasibility check may reduce budget before training; keep matched runs on identical data and schedule.
 
-Primary run: gain-weighted pairwise logistic loss (CE-S2). For each pack, average `softplus(s_lower - s_higher)` weighted by absolute gain differences (Exact/Partial: 2; Exact/Irrelevant: 3; Partial/Irrelevant: 1), normalized by the sum of present weights. Average pack losses across the batch. No temperature or sigmoid.
+The seed-42 schedule uses the five saved train exports and their cleaned train judgments. The shared schedule contains 17,412 packs (8,706 per epoch) across 274 of 289 train queries, with 15 single-grade queries excluded. It contains 27,700 unique query–product pairs, zero within-epoch duplicate packs and two cross-epoch repeats. The diagnostic summary records grade use, hard depth and fallback counts. [Packs](../../results/reranking/r63-packs/packs.jsonl) · [Manifest](../../results/reranking/r63-packs/manifest.json) · [Diagnostics](../../results/reranking/r63-packs/summary.json)
 
-Secondary run: pointwise BCE (CE-S1), using `BCEWithLogitsLoss` with targets Irrelevant=0, Partial=1/3, Exact=1. Average within pack and then across packs. Use the same pretrained initialization, products and schedule. Execute after reviewing the primary run if time permits; record omission if deferred. No claim that gains are calibrated user utility.
+Primary run: gain-weighted pairwise logistic loss (CE-S1). For each pack, average `softplus(s_lower - s_higher)` weighted by absolute gain differences (Exact/Partial: 2; Exact/Irrelevant: 3; Partial/Irrelevant: 1), normalized by the sum of present weights. Average pack losses across the batch. No temperature or sigmoid. The Kaggle notebook uses the saved epoch packs and checks backbone and scalar-head gradients before starting training. [Training notebook](../../notebooks/12_cross_encoder_training.ipynb)
+
+Secondary run (CE-S2) uses `BCEWithLogitsLoss` with targets Irrelevant=0, Partial=1/3, Exact=1. Average within each pack and then across packs. Reuse the CE-S1 pretrained initialization, pack schedule and training settings. Screen at interior quarter-epoch points using Full NDCG@10 on category-aware R5 at budget 50. Fully evaluate both epoch ends and the highest-scoring screened checkpoint on the frozen pools. Keep the candidate with the highest fully evaluated Full NDCG@10. CE-S2 completed on Kaggle T4. [Training notebook](../../notebooks/12_cross_encoder_training.ipynb)
 
 | Parameter | Initial setting |
 |---|---|
@@ -84,7 +86,7 @@ Follow general protocol §8.4: best-quality maximizes validation Full NDCG@10; e
 
 ## 6. Deferred experiments
 
-The [R6 backlog](../experiment_backlog.md#r6-cross-encoder-follow-ups) tracks deferred variants and the conditions for the single targeted quality follow-up.
+The [R6 backlog](../experiment_backlog.md#r6-cross-encoder-follow-ups) records the current priority and deferred variants.
 
 ## 7. Artifacts and implementation boundaries
 
@@ -209,3 +211,82 @@ Cells show Full NDCG@10, Pool NDCG@10, delta versus Ettin 32M at the matched len
 |---|---:|---:|---:|---:|
 | CE-R4 | 246.1 / 256 / 256 / 256 | 85.00% | 50.76 s | 68.18 s |
 | CE-R5 | 404.5 / 444 / 512 / 512 | 35.34% | 117.64 s | 139.22 s |
+
+
+## 12. R6.3 CE-S1 results
+
+CE-S1 completed both epochs on Kaggle T4. The smoke test verified gradients through the backbone and scalar head. Microbatch size was 4 packs, with four accumulation steps for a nominal effective batch of 16 packs. Each epoch processed 8,706 packs and completed 545 optimizer updates, including a final two-pack batch. Model weights remain on Kaggle. The imported archive contains metrics, checkpoint configurations and recorded hashes. [Run configuration](../../results/reranking/r63-metrics/config.json) · [Loss log](../../results/reranking/r63-metrics/training_losses.csv) · [Epoch summary](../../results/reranking/r63-metrics/epoch_summary.csv)
+
+| Epoch | Mean loss | Training time | Updates | FP16 skips | Nonfinite logged losses | Pre-clip grad norm min–max | Nonfinite grad norms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.20435 | 289.44 s | 545 | 0 | 0 | 0.79–18.24 | 0 |
+| 2 | 0.09416 | 290.13 s | 545 | 0 | 0 | 0.17–26.17 | 0 |
+
+Epoch 1 peaked at 0.7213 Full NDCG@10 with `r5-aware-d3_l200_a50_rrf_k30` at budget 50. Epoch 2 peaked at 0.7177 Full NDCG@10 with `r5-aware-d3_l200_a50_rrf_k30` at budget 50. Neither epoch exceeded its matched CE-R4 control in any saved provider/budget row. Cells show Full NDCG@10, Pool NDCG@10, delta versus CE-R4, and delta versus no reranking. [Epoch 1 comparison](../../results/reranking/r63-metrics/epoch-1/comparison.csv) · [Epoch 2 comparison](../../results/reranking/r63-metrics/epoch-2/comparison.csv)
+
+| Provider | Budget | Epoch 1 | Epoch 2 |
+|---|---:|---|---|
+| `h2_l500_a50_rrf_k60` | 50 | 0.7153 / 0.7624 / -0.0265 / -0.0179 | 0.7154 / 0.7618 / -0.0265 / -0.0178 |
+| `h2_l500_a50_rrf_k60` | 100 | 0.7087 / 0.7408 / -0.0306 / -0.0245 | 0.7116 / 0.7433 / -0.0277 / -0.0216 |
+| `r5-free-d3_l500_a50_score` | 50 | 0.7185 / 0.7582 / -0.0224 / -0.0125 | 0.7166 / 0.7541 / -0.0243 / -0.0144 |
+| `r5-free-d3_l500_a50_score` | 100 | 0.7036 / 0.7367 / -0.0323 / -0.0275 | 0.6997 / 0.7305 / -0.0361 / -0.0313 |
+| `r5-aware-d3_l200_a50_rrf_k30` | 50 | 0.7213 / 0.7615 / -0.0270 / -0.0044 | 0.7177 / 0.7558 / -0.0306 / -0.0080 |
+| `r5-aware-d3_l200_a50_rrf_k30` | 100 | 0.6979 / 0.7248 / -0.0399 / -0.0279 | 0.6957 / 0.7200 / -0.0420 / -0.0300 |
+| `s4_f5-c_v_k1.5_b0.25_l500` | 50 | 0.7212 / 0.7744 / -0.0160 / +0.0475 | 0.7150 / 0.7655 / -0.0222 / +0.0414 |
+| `s4_f5-c_v_k1.5_b0.25_l500` | 100 | 0.7166 / 0.7585 / -0.0285 / +0.0429 | 0.7132 / 0.7536 / -0.0318 / +0.0396 |
+
+
+## 13. R6.3 CE-S2 results
+
+CE-S2 completed both epochs on Kaggle T4 with microbatches of 4 packs and a nominal effective batch of 16. The smoke test verified backbone and scalar-head gradients. Model weights remain on Kaggle. The metrics archive contains recorded checkpoint hashes. [Run configuration](../../results/reranking/ce-s2-metrics/config.json) · [Loss log](../../results/reranking/ce-s2-metrics/training_losses.csv) · [Epoch summary](../../results/reranking/ce-s2-metrics/epoch_summary.csv)
+
+| Epoch | Mean BCE loss | Training | Screening | Updates | FP16 skips | Nonfinite loss / norm | Pre-clip grad norm min–max |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.69857 | 295.67 s | 69.97 s | 545 | 0 | 0 / 0 | 1.31–23.23 |
+| 2 | 0.33958 | 301.18 s | 69.89 s | 545 | 0 | 0 / 0 | 1.21–14.11 |
+
+Quarter-epoch screening used category-aware R5 at budget 50. [Screening log](../../results/reranking/ce-s2-metrics/screening.csv)
+
+| Epoch | Optimizer step | Full NDCG@10 |
+|---|---:|---:|
+| Pretrained CE-R4 | 0 | 0.7483 |
+| 1 | 136 | 0.7291 |
+| 1 | 272 | 0.7284 |
+| 1 | 409 | 0.7221 |
+| 2 | 681 | 0.7264 |
+| 2 | 817 | 0.7210 |
+| 2 | 954 | 0.7194 |
+
+The best fully evaluated CE-S2 checkpoint was `screen-step-136` at optimizer step 136. It reached 0.7337 Full NDCG@10 with `s4_f5-c_v_k1.5_b0.25_l500` at budget 100. [Fully evaluated candidates](../../results/reranking/ce-s2-metrics/fully_evaluated_candidates.csv)
+
+Cells show Full NDCG@10, Pool NDCG@10, delta versus CE-R4, and delta versus no reranking.
+
+| Provider | Budget | Epoch 1 | Epoch 2 | Best intermediate |
+|---|---:|---|---|---|
+| `h2_l500_a50_rrf_k60` | 50 | 0.7264 / 0.7750 / -0.0154 / -0.0067 | 0.7284 / 0.7757 / -0.0134 / -0.0047 | 0.7327 / 0.7809 / -0.0091 / -0.0004 |
+| `h2_l500_a50_rrf_k60` | 100 | 0.7227 / 0.7545 / -0.0166 / -0.0104 | 0.7165 / 0.7475 / -0.0227 / -0.0166 | 0.7302 / 0.7634 / -0.0090 / -0.0029 |
+| `r5-free-d3_l500_a50_score` | 50 | 0.7228 / 0.7621 / -0.0182 / -0.0083 | 0.7203 / 0.7599 / -0.0206 / -0.0107 | 0.7235 / 0.7642 / -0.0174 / -0.0075 |
+| `r5-free-d3_l500_a50_score` | 100 | 0.7166 / 0.7499 / -0.0193 / -0.0145 | 0.7070 / 0.7405 / -0.0288 / -0.0240 | 0.7242 / 0.7585 / -0.0117 / -0.0069 |
+| `r5-aware-d3_l200_a50_rrf_k30` | 50 | 0.7252 / 0.7661 / -0.0231 / -0.0006 | 0.7217 / 0.7613 / -0.0266 / -0.0040 | 0.7291 / 0.7713 / -0.0192 / +0.0034 |
+| `r5-aware-d3_l200_a50_rrf_k30` | 100 | 0.7136 / 0.7423 / -0.0242 / -0.0122 | 0.7075 / 0.7357 / -0.0303 / -0.0183 | 0.7261 / 0.7562 / -0.0117 / +0.0003 |
+| `s4_f5-c_v_k1.5_b0.25_l500` | 50 | 0.7202 / 0.7712 / -0.0170 / +0.0466 | 0.7166 / 0.7676 / -0.0206 / +0.0429 | 0.7246 / 0.7769 / -0.0126 / +0.0510 |
+| `s4_f5-c_v_k1.5_b0.25_l500` | 100 | 0.7208 / 0.7631 / -0.0242 / +0.0472 | 0.7121 / 0.7536 / -0.0330 / +0.0384 | 0.7337 / 0.7762 / -0.0114 / +0.0601 |
+
+
+## 14. Rerun inventory and next quality priority
+
+The best observed pipeline is CE-R4 with category-aware R5 at budget 50 (0.7483 validation Full NDCG@10). The original F5/R1 order and 256-token limit are retained. The CE-S1 epoch peaks were 0.7213 and 0.7177. The best CE-S2 checkpoint reached 0.7337 at step 136. All fully evaluated supervised candidates trailed their matched CE-R4 controls. Defer CE-S3 and prioritize retrieval–reranker score fusion for validation Full NDCG@10. Larger pretrained rerankers and cross-encoder hard mining remain possible afterward. Use the same frozen train/validation splits, candidate pools, evaluator and eligibility rules. Keep test isolated until final configuration lock.
+
+| Completed work | Current rerun setting | Retained inputs and results |
+|---|---|---|
+| R6.0 readiness | Notebook 11, `STAGE=r61` for the CPU MiniLM smoke or T4 checkpoint smoke | Pinned revisions and historical CPU versions in §8. The local checkpoint cache is external to the repository. |
+| R6.1 pretrained | Notebook 11, `STAGE=r61`, CE1/CE2/CE3 | `r61-input.zip`, `r61-results/` |
+| R6.2 representation and length | Notebook 11, `STAGE=r62` | `r62-input.zip` (includes saved CE3 at 256), `r62-results/` |
+| Final model size | Notebook 11, `STAGE=r6-size` | `r62-input.zip` and `r62-results/` or its ZIP, `r6-size-results/` |
+| R6.3 supervised | Notebook 12, `RUN=CE-S1` or `RUN=CE-S2` | `r63-input.zip`, `r63-packs/`, `r63-metrics/` and `ce-s2-metrics/` |
+
+Paths in the table are relative to `results/reranking/` except the notebooks. The notebooks accept input ZIPs or extracted datasets and have local input bundle preparation cells. Keep the original ZIPs as local or external artifacts to preserve their exact checksums. The training ZIP embeds the verified pack schedule byte for byte and includes the R6 scorer and evaluator code. The current CE-S1 switch restores gain-weighted pairwise loss and epoch-end evaluation using the recorded microbatch of 4 and effective batch of 16. CE-S2 uses soft-target BCE and quarter-epoch screening. Both match the recorded seed, optimizer, warmup, precision and two-epoch schedule in §4.
+
+The saved configurations record checkpoint revisions, tokenizer and weight hashes, software versions, input checksums, and split and pool fingerprints. Completed T4 runs recorded PyTorch 2.11.0+cu130, Transformers 5.7.0, Sentence Transformers 5.4.1 and Tokenizers 0.22.2. The notebooks install the last three pins and use Kaggle's CUDA PyTorch. Match the saved runtime for numerical reproduction. Checkpoints are fetched by revision and their weights are external to Git. CE-S1 and CE-S2 trained weights were not downloaded locally. Saved metrics, pair scores and checkpoint hashes are available locally. Inference with those exact trained weights requires retrieving the Kaggle checkpoint artifacts. Rerun settings and artifact integrity were checked without executing inference or training.
+
+All eight pretrained pair-score files contain finite logits for the same 15,430 frozen validation pairs. All eight frozen provider CSVs retain original retrieval rank and score, and the four original ranking files listed in the pool manifest were verified by checksum. These inputs are sufficient for the planned offline retrieval–reranker fusion comparison without new scoring. [Frozen pool manifest](../../results/reranking/r6_validation_pools/manifest.json) · [CE-R4 pair scores](../../results/reranking/r6-size-results/CE-R4_pair_scores.csv)

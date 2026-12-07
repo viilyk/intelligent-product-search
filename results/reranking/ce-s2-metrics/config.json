@@ -1,0 +1,100 @@
+{
+  "run": "CE-S2",
+  "seed": 42,
+  "epochs": 2,
+  "effective_batch_packs": 16,
+  "learning_rate": 1e-05,
+  "weight_decay": 0.01,
+  "warmup_fraction": 0.1,
+  "gradient_clip": 1.0,
+  "max_length": 256,
+  "precision": "FP16 autocast with gradient scaling",
+  "optimizer": "AdamW",
+  "scheduler": "linear",
+  "loss": "BCEWithLogitsLoss; mean within pack, then mean across packs",
+  "soft_targets": {
+    "Exact": 1.0,
+    "Partial": 0.3333333333333333,
+    "Irrelevant": 0.0
+  },
+  "microbatch_packs": 4,
+  "screening": {
+    "provider": "r5-aware-d3_l200_a50_rrf_k30",
+    "budget": 50,
+    "metric": "ndcg_full@10",
+    "within_epoch_fractions": [
+      0.25,
+      0.5,
+      0.75
+    ]
+  },
+  "query_representation": "Q0",
+  "representation": "F5/R1",
+  "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+  "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+  "checkpoint_provenance": {
+    "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+    "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "d6aa3080446f53cbc7fc2af35621fcd149eeb8f93def521cadd5b57654f2c422",
+      "2_Dense/model.safetensors": "ee9b8a9186fffb05cea0cd73e2ccfc8a4bf641c075d8f304e5c4e4f5fe0716d0",
+      "3_LayerNorm/model.safetensors": "3906f4be69408f4f370c7bfdc2de6ef825d4d1f4da4f01221d831336c0e3a91a",
+      "4_Dense/model.safetensors": "1a391820f020c8fc3efb1da894e1719cfdfb8a6c73d214f34f5b1802bac8b9dd"
+    },
+    "parameter_dtype": "torch.float32"
+  },
+  "scoring_smoke": {
+    "effective_lengths": [
+      15,
+      256
+    ],
+    "logits": [
+      11.1875,
+      9.2109375
+    ],
+    "pretrained_head_verified": true
+  },
+  "training_smoke": {
+    "microbatch_packs": 4,
+    "loss": 4.117218971252441,
+    "gradients_verified": [
+      "backbone",
+      "scalar_head"
+    ]
+  },
+  "gradient_accumulation": 4,
+  "epoch_shuffle_seed": "seed + epoch - 1",
+  "initial_loss_scale": 1024,
+  "optimizer_steps_planned": 1090,
+  "warmup_steps": 109,
+  "input_checksums_sha256": "f50d425ff63b41b6ae7b9b21d0f1e9fd8effcd751f651be35c59fd6e85de5c43",
+  "training_packs_sha256": "eaa384281a060014a8d3df1b1ff94d5ca8060b29a9f0d4dbf60c8df80be27052",
+  "pool_manifest_sha256": "173614d7016c8091f0b48c26e5d4865c32be1a37a89d425f151cefa376b20f89",
+  "dataset_fingerprints": {
+    "product.csv": "d993926254572e6eba96c8fd87cc549a17fb91ad3748308036eee4cf92b10ac6",
+    "query.csv": "63b61660560fecc33ec490804c7e2b81402ee3e7c31a9cbb5e03736639f68e95",
+    "label.csv": "c11fe81ad62f17f56f316b0ec9630ebe8fbe1393578cb0ca4f05c17253a180ef",
+    "query_splits.csv": "246ba31e2c2b0d083e6343ad12ff01d757948dd81df17a1e44384d38a402799e",
+    "split_config.json": "128e770f3d482ab6389086cb8c5bf683aceecd71665dff2c3865688c2c041e76"
+  },
+  "budgets": [
+    50,
+    100
+  ],
+  "device": "Tesla T4",
+  "cuda": "13.0",
+  "software": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.7.0",
+    "sentence-transformers": "5.4.1",
+    "tokenizers": "0.22.2",
+    "pandas": "2.3.3",
+    "numpy": "2.1.3",
+    "huggingface-hub": "1.33.0",
+    "safetensors": "0.8.0"
+  }
+}

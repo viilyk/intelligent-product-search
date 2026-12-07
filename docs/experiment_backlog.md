@@ -227,3 +227,13 @@ Compare context-aware decomposition with conservative preservation.
 Preserve original technical expressions where decomposition introduces additional matching terms.
 
 Evaluate the effect on retrieval quality, false matches, term frequencies, and index statistics.
+## R6 cross-encoder follow-ups
+
+Revisit only when validation errors or CPU feasibility justify the cost. The [R6 protocol](experiments/07_cross_encoder_reranking.md) allows one targeted quality follow-up and a conditional matched secondary loss run.
+
+| Area | Deferred work |
+|---|---|
+| Inputs and pools | F2, R0/R2 and additional representation grids, 128-token inputs, query-aware feature selection, pools of 25/200/500 and field-aware truncation absent systematic field loss |
+| CPU inference | Batch-size grid, length-aware batching, INT8 and ONNX Runtime |
+| Training and scoring | Distillation, learned score fusion, listwise objectives, random-versus-mixed sampling ablation, alternative learning-rate grid and dynamic or model-based hard mining |
+| Checkpoint alternatives | Ettin 68M as a possible targeted quality follow-up. MiniLM-L4-v2 remains a fallback if Ettin cannot run within the budget. |

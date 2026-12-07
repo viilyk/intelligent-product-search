@@ -1,0 +1,11 @@
+model,field,n_pairs_with_field_text,mean_retained_tokens,median_retained_tokens,zero_tokens_rate
+CE-R1,product_name,15430,10.120868438107582,9.0,0.0
+CE-R1,product_description,13117,107.41739727071739,95.0,0.0
+CE-R1,product_features,15429,295.2617797653769,310.0,0.002009203448052369
+CE-R2,product_name,15430,10.120868438107582,9.0,0.0
+CE-R2,product_class,14451,4.55989204899315,4.0,0.0
+CE-R2,product_description,13117,107.40641915072044,95.0,0.0
+CE-R2,product_features,15429,293.85974463672306,309.0,0.0021388294769589733
+CE-R3,product_name,15430,10.120868438107582,9.0,0.0
+CE-R3,product_features,15429,327.91198392637244,337.0,0.0
+CE-R3,product_description,13117,69.01227414805214,62.0,0.1814439277273767

@@ -1,0 +1,114 @@
+{
+  "CE-R1": {
+    "checkpoint": "cross-encoder/ettin-reranker-32m-v1",
+    "revision": "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd",
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "1fb540f3ad6cd4d4e4c5cfe3be48586f1fd50ae80578f2d430d1b74f5d52d95e",
+      "2_Dense/model.safetensors": "ae4d8431b8ed8afeda16dd51608c4cb7e0f810724a91423dbbb867c047285000",
+      "3_LayerNorm/model.safetensors": "3e8b5ae0d2716b538d0cdd8664bef438f20a09a1b79654fc09f19560197d3274",
+      "4_Dense/model.safetensors": "03aa39279659756a52fb02cd569b97f2d1fb0d8036ab74d45c4736f358389e01"
+    },
+    "parameter_dtype": "torch.float32",
+    "status": "scored",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        512
+      ],
+      "logits": [
+        11.8671875,
+        9.6171875
+      ],
+      "pretrained_head_verified": true
+    },
+    "representation": {
+      "id": "F5/R1",
+      "fields": [
+        "product_name",
+        "product_description",
+        "product_features"
+      ],
+      "include_feature_keys": true
+    },
+    "pair_scores": "CE-R1_pair_scores.csv"
+  },
+  "CE-R2": {
+    "checkpoint": "cross-encoder/ettin-reranker-32m-v1",
+    "revision": "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd",
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "1fb540f3ad6cd4d4e4c5cfe3be48586f1fd50ae80578f2d430d1b74f5d52d95e",
+      "2_Dense/model.safetensors": "ae4d8431b8ed8afeda16dd51608c4cb7e0f810724a91423dbbb867c047285000",
+      "3_LayerNorm/model.safetensors": "3e8b5ae0d2716b538d0cdd8664bef438f20a09a1b79654fc09f19560197d3274",
+      "4_Dense/model.safetensors": "03aa39279659756a52fb02cd569b97f2d1fb0d8036ab74d45c4736f358389e01"
+    },
+    "parameter_dtype": "torch.float32",
+    "status": "scored",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        512
+      ],
+      "logits": [
+        11.8671875,
+        9.6171875
+      ],
+      "pretrained_head_verified": true
+    },
+    "representation": {
+      "id": "F5-C/R1",
+      "fields": [
+        "product_name",
+        "product_class",
+        "product_description",
+        "product_features"
+      ],
+      "include_feature_keys": true
+    },
+    "pair_scores": "CE-R2_pair_scores.csv"
+  },
+  "CE-R3": {
+    "checkpoint": "cross-encoder/ettin-reranker-32m-v1",
+    "revision": "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd",
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "1fb540f3ad6cd4d4e4c5cfe3be48586f1fd50ae80578f2d430d1b74f5d52d95e",
+      "2_Dense/model.safetensors": "ae4d8431b8ed8afeda16dd51608c4cb7e0f810724a91423dbbb867c047285000",
+      "3_LayerNorm/model.safetensors": "3e8b5ae0d2716b538d0cdd8664bef438f20a09a1b79654fc09f19560197d3274",
+      "4_Dense/model.safetensors": "03aa39279659756a52fb02cd569b97f2d1fb0d8036ab74d45c4736f358389e01"
+    },
+    "parameter_dtype": "torch.float32",
+    "status": "scored",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        512
+      ],
+      "logits": [
+        11.8671875,
+        9.6171875
+      ],
+      "pretrained_head_verified": true
+    },
+    "representation": {
+      "id": "F5/R1",
+      "fields": [
+        "product_name",
+        "product_features",
+        "product_description"
+      ],
+      "include_feature_keys": true
+    },
+    "pair_scores": "CE-R3_pair_scores.csv"
+  }
+}

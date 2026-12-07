@@ -1,8 +1,8 @@
 # Project Status and Development Handoff
 
-**Snapshot:** 2026-12-07
+**Snapshot:** 2026-12-08
 
-**Current stage:** R5 is complete. Four Q0 retrieval providers have frozen validation pools at 50 and 100 with matching no-reranking metrics. All top-50 CPU workloads completed. The top-100 CPU series is incomplete and deferred. R6 cross-encoder reranking is next. [Final retrieval handoff](experiments/06_retrieval_results.md#r5-closeout-and-r6-validation-handoff)
+**Current stage:** R5 is complete. Four Q0 retrieval providers have frozen validation pools at 50 and 100 with matching no-reranking metrics. All top-50 CPU workloads completed. The top-100 CPU series is incomplete and deferred. MiniLM passed the R6.0 local CPU smoke test. R6.1 completed on Kaggle T4 for all three pinned checkpoints. CE3 with `h2_l500_a50_rrf_k60` at budget 50 led the saved comparison with Full NDCG@10 of 0.7378 (+0.0046 over the matched control). R6.2 completed on Kaggle T4 for all three Ettin 32M representations at 512 tokens. CE-R1 with `h2_l500_a50_rrf_k60` at budget 50 led R6.2 with Full NDCG@10 of 0.7389 (+0.0012 versus R6.1 CE3 and +0.0058 versus no reranking). The final pretrained size comparison completed on Kaggle T4 for both Ettin 68M configurations. CE-R4 with `r5-aware-d3_l200_a50_rrf_k30` at budget 50 led the size comparison with Full NDCG@10 of 0.7483 (+0.0123 versus matched Ettin 32M and +0.0225 versus no reranking). [Size comparison](experiments/07_cross_encoder_reranking.md#11-final-pretrained-model-size-comparison) · [R6.2 results](experiments/07_cross_encoder_reranking.md#10-r62-representation-refinement) [R6.1 run](experiments/07_cross_encoder_reranking.md#9-r61-kaggle-t4-run) · [Final retrieval handoff](experiments/06_retrieval_results.md#r5-closeout-and-r6-validation-handoff)
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -18,7 +18,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
 | Dense encoding and exact search | Pinned CPU encoder, sequential catalog runner, NumPy persistence, cache validation and exact cosine top-K are implemented and tested. See [dense catalog encoding](#dense-catalog-encoding) for run evidence. The validation runner is implemented and integration-tested with synthetic inputs for all five configurations. The ten configured D1–D4 validation runs are complete. |
-| Further experiments | S4 and S5 are complete. S6 and further preprocessing remain conditional. R3 dense representation and R4 supervised bi-encoder adaptation are complete. R5 Q0 hybrid refinement is complete. R6 cross-encoder reranking is next. |
+| Further experiments | S4 and S5 are complete. S6 and further preprocessing remain conditional. R3 dense representation and R4 supervised bi-encoder adaptation are complete. R5 Q0 hybrid refinement is complete. The R6.1 pretrained comparison is complete. |
 
 The earlier sparse-stage pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 

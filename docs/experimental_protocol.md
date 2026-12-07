@@ -783,7 +783,7 @@ The [hybrid retrieval protocol](experiments/04_hybrid_retrieval.md) specifies th
 
 ### 7.7. Reranking
 
-R5 completed retrieval selection on validation. R6 receives the four frozen providers at budgets 50 and 100. For each provider and budget, preserve query IDs, candidate membership and the no-reranking control, including shorter lists and unjudged candidates. Keep the held-out split reserved for final evaluation. [Frozen retrieval handoff](experiments/06_retrieval_results.md#r5-closeout-and-r6-validation-handoff)
+R5 completed retrieval selection on validation. R6 receives the four frozen providers at budgets 50 and 100. For each provider and budget, preserve query IDs, candidate membership and the no-reranking control, including shorter lists and unjudged candidates. Keep the held-out split reserved for final evaluation. [Frozen retrieval handoff](experiments/06_retrieval_results.md#r5-closeout-and-r6-validation-handoff) · [Reduced R6 protocol](experiments/07_cross_encoder_reranking.md)
 
 Reranking experiments evaluate improvements in candidate ordering using pretrained and supervised relevance models.
 
@@ -899,7 +899,7 @@ This amendment supersedes the earlier execution order. Historical decisions, exp
 | R3 · Dense representation | Complete the actual-tokenizer length, truncation and field-retention audit. Compare targeted serialization and field-order refinements and fixed-weight field-wise embeddings. Retain a strong category-free representation and bound new full-catalog encodings. | Attribute filtering, deduplication, grouping, field budgets and further audit-driven variants. |
 | R4 · Supervised bi-encoder adaptation | Complete. The five-way validation comparison shortlists D3, B3 and B2-FP16 for subsequent hybrid experiments. | Epoch-one evaluation, further training, alternative losses, query-group learning curves, cross-domain transfer and other adaptation strategies. |
 | R5 · Hybrid refinement | Complete. The Q0 grid, top-50 CPU measurements and four-provider validation handoff cover both catalog branches and historical and standalone candidates. | Q1–Q4, query category prediction and completion of the top-100 CPU series. |
-| R6 · Cross-encoder reranking | Compare pretrained and supervised cross-encoders on identical candidate pools and compare candidate budgets including 50 and 100. | Additional variants justified by candidate-pool and CPU results. |
+| R6 · Cross-encoder reranking | Follow the [quality-first protocol](experiments/07_cross_encoder_reranking.md), starting with checkpoint feasibility and matched pretrained comparisons on the frozen pools. | [Deferred variants](experiment_backlog.md#r6-cross-encoder-follow-ups). |
 | R7 · Final pipeline evaluation | Compare end-to-end systems and computational costs, lock final configurations, perform the prescribed supervised refit and evaluate on the held-out split. | — |
 
 R4 uses train-only evidence for labels and mining. Partial and Unjudged pairs have distinct semantics and are never automatically treated as confirmed negatives. The pretrained and supervised comparisons reuse the same representation and checkpoint where the comparison isolates adaptation.

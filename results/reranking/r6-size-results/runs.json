@@ -1,0 +1,78 @@
+{
+  "CE-R4": {
+    "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+    "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+    "max_length": 256,
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "d6aa3080446f53cbc7fc2af35621fcd149eeb8f93def521cadd5b57654f2c422",
+      "2_Dense/model.safetensors": "ee9b8a9186fffb05cea0cd73e2ccfc8a4bf641c075d8f304e5c4e4f5fe0716d0",
+      "3_LayerNorm/model.safetensors": "3906f4be69408f4f370c7bfdc2de6ef825d4d1f4da4f01221d831336c0e3a91a",
+      "4_Dense/model.safetensors": "1a391820f020c8fc3efb1da894e1719cfdfb8a6c73d214f34f5b1802bac8b9dd"
+    },
+    "parameter_dtype": "torch.float32",
+    "status": "scored",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        256
+      ],
+      "logits": [
+        11.1875,
+        9.2109375
+      ],
+      "pretrained_head_verified": true
+    },
+    "representation": {
+      "id": "F5/R1",
+      "fields": [
+        "product_name",
+        "product_description",
+        "product_features"
+      ],
+      "include_feature_keys": true
+    },
+    "pair_scores": "CE-R4_pair_scores.csv"
+  },
+  "CE-R5": {
+    "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+    "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+    "max_length": 512,
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "d6aa3080446f53cbc7fc2af35621fcd149eeb8f93def521cadd5b57654f2c422",
+      "2_Dense/model.safetensors": "ee9b8a9186fffb05cea0cd73e2ccfc8a4bf641c075d8f304e5c4e4f5fe0716d0",
+      "3_LayerNorm/model.safetensors": "3906f4be69408f4f370c7bfdc2de6ef825d4d1f4da4f01221d831336c0e3a91a",
+      "4_Dense/model.safetensors": "1a391820f020c8fc3efb1da894e1719cfdfb8a6c73d214f34f5b1802bac8b9dd"
+    },
+    "parameter_dtype": "torch.float32",
+    "status": "scored",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        512
+      ],
+      "logits": [
+        11.1875,
+        8.96875
+      ],
+      "pretrained_head_verified": true
+    },
+    "representation": {
+      "id": "F5/R1",
+      "fields": [
+        "product_name",
+        "product_description",
+        "product_features"
+      ],
+      "include_feature_keys": true
+    },
+    "pair_scores": "CE-R5_pair_scores.csv"
+  }
+}

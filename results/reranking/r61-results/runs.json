@@ -1,0 +1,83 @@
+{
+  "CE1": {
+    "checkpoint": "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+    "license": "Apache-2.0",
+    "tokenizer": "BertTokenizer",
+    "tokenizer_sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "attention": "eager",
+    "weights_sha256": {
+      "model.safetensors": "821d1aa69520101d6e0737f78a042ae25b19e5cb9160701909d10434f4aeb0ae"
+    },
+    "parameter_dtype": "torch.float32",
+    "status": "scored",
+    "smoke": {
+      "effective_lengths": [
+        13,
+        256
+      ],
+      "logits": [
+        8.296875,
+        3.421875
+      ],
+      "pretrained_head_verified": true
+    },
+    "pair_scores": "CE1_pair_scores.csv"
+  },
+  "CE2": {
+    "checkpoint": "cross-encoder/ettin-reranker-17m-v1",
+    "revision": "9e4aa35321a6dd1a43ca313f500c4b4f7cfb5cc6",
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "f970cbb7ae7f14082852ca6fb91a3171b346bdd9c78e871e1e8a0fdbde98ceb3",
+      "2_Dense/model.safetensors": "85e9596d9250a871deb159fb5db6979e910b4cf181d05c806733c49bc43d47c8",
+      "3_LayerNorm/model.safetensors": "de99fa351fb4badb74b56e85fa70b5bbd3fcf4d0e74de79eb749dba1e9e28b4a",
+      "4_Dense/model.safetensors": "654827171b89c76d19d663162243f38d63d1ba812ac1ec9c1b36512f1a8e9ce8"
+    },
+    "parameter_dtype": "torch.float32",
+    "status": "scored",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        256
+      ],
+      "logits": [
+        11.375,
+        9.7734375
+      ],
+      "pretrained_head_verified": true
+    },
+    "pair_scores": "CE2_pair_scores.csv"
+  },
+  "CE3": {
+    "checkpoint": "cross-encoder/ettin-reranker-32m-v1",
+    "revision": "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd",
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "1fb540f3ad6cd4d4e4c5cfe3be48586f1fd50ae80578f2d430d1b74f5d52d95e",
+      "2_Dense/model.safetensors": "ae4d8431b8ed8afeda16dd51608c4cb7e0f810724a91423dbbb867c047285000",
+      "3_LayerNorm/model.safetensors": "3e8b5ae0d2716b538d0cdd8664bef438f20a09a1b79654fc09f19560197d3274",
+      "4_Dense/model.safetensors": "03aa39279659756a52fb02cd569b97f2d1fb0d8036ab74d45c4736f358389e01"
+    },
+    "parameter_dtype": "torch.float32",
+    "status": "scored",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        256
+      ],
+      "logits": [
+        11.8671875,
+        9.8203125
+      ],
+      "pretrained_head_verified": true
+    },
+    "pair_scores": "CE3_pair_scores.csv"
+  }
+}

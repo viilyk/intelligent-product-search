@@ -1,7 +1,8 @@
 # Project Status and Development Handoff
 
-**Snapshot:** 2026-12-06  
-**Current stage:** The current sparse retrieval stage is complete, including S1 verification and error analysis, S2 with F7, Q1, S3 P1–P3, and the reduced P5 comparison and F4/F7 transfer analysis. Provisional sparse baselines are selected. D1–D4 dense catalog encoding and validation are complete. The post-D4 shortlist remains provisional pending representation audits. Train retrieval artifacts are complete. [Retrieval experimentation](experiments/06_retrieval_results.md) is complete, including hybrid validation and unified CPU benchmarking. Pretrained cross-encoder reranking is the next stage.
+**Snapshot:** 2026-12-07
+
+**Current stage:** R2 sparse retrieval refinement is complete through S4 and S5. Retain tuned S4 F5-V and F5-C-V as provisional category-free and catalog category-aware candidates. Weighted Field BM25 is implemented and evaluated. The next roadmap stage is R3 dense representation refinement. [Current roadmap](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) · [Executed optimization](../notebooks/07_sparse_optimization.ipynb)
 
 The [architecture](architecture.md) describes the current implementation. The [general protocol](experimental_protocol.md) and [sparse protocol](experiments/01_sparse_retrieval.md) govern methodology.
 
@@ -17,7 +18,7 @@ The [architecture](architecture.md) describes the current implementation. The [g
 | Lightweight benchmarking | Tests cover latency call counts, shuffled execution and input mapping, summaries and validation, memory deduplication, array bases and array lifetimes during generator iteration, and environment metadata and fallbacks. |
 | Group-aware statistics | Query-weighted percentile bootstrap intervals and paired differences are implemented and covered by deterministic tests. Callers must align eligible queries before pairing. Runner integration and confirmatory testing remain planned. |
 | Dense encoding and exact search | Pinned CPU encoder, sequential catalog runner, NumPy persistence, cache validation and exact cosine top-K are implemented and tested. See [dense catalog encoding](#dense-catalog-encoding) for run evidence. The validation runner is implemented and integration-tested with synthetic inputs for all five configurations. The ten configured D1–D4 validation runs are complete. |
-| Further experiments | Reduced P5 and provisional sparse baseline selection are complete. Hybrid retrieval and pretrained cross-encoder reranking precede the end-to-end pipeline and demo. Supervised bi-encoder work is deferred. P4, S4–S7, Q2–Q4, sparse index persistence and advanced sparse pruning remain deferred. |
+| Further experiments | S4 and S5 are complete. S6 and further preprocessing remain conditional. R3 dense representation and R4 supervised bi-encoder adaptation precede R5 query understanding and hybrid refinement and R6 cross-encoder reranking. |
 
 The earlier sparse-stage pytest suite passed **524 tests** with zero skips using `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. By area, there were 66 data, 164 evaluation, 109 preprocessing, 113 retrieval, 54 sparse runner and 18 benchmarking cases. Coverage here refers to the test inventory. Line and branch coverage were unmeasured.
 
@@ -215,7 +216,13 @@ Pairwise Jaccard overlap for confirmed irrelevant query–product pairs ranges f
 
 ## Remaining work and dependencies
 
-The [current execution roadmap](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05) prioritizes a working search pipeline.
+The [December 7 amendment](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) governs active work. R2 has completed S4 and S5. R3 dense representation precedes R4 supervised bi-encoder adaptation. R5 covers Q1 transfer, weighted Q2 and updated hybrid selection. R6 covers controlled pretrained and supervised cross-encoder comparisons, including pools of 50 and 100. R7 covers final pipeline benchmarking, lock, refit and held-out evaluation. [S4/S5 results](experiments/01_sparse_retrieval.md#13-s4-and-s5-optimization)
+
+The R2 validation ablation yields Strict R-cap@50 of 0.6185 for F5-V, 0.6452 for class-only, 0.6364 for hierarchy-only and 0.6430 for both. F6-V retains the highest pool-50 Oracle NDCG@10. S4 carried forward F5-V and class-only, with F6-V as a historical control. The four P0/P5b RRF runs trail standalone P5b on the reported metrics. The best fused Strict R-cap@50 is 0.6331. Retain the single P5b path for this comparison. [Executed results](../notebooks/06_sparse_retrieval_refinement.ipynb)
+
+### December 6 handoff (historical)
+
+The [execution roadmap at that snapshot](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05) prioritizes a working search pipeline.
 
 1. Evaluate pretrained cross-encoder reranking on fixed top-50 pools from `h2_l500_a50_rrf_k60` (best quality) and `s3_bm25_f6_v_p5b_l50` (efficiency-oriented), with their no-reranking references. Retain `s3_bm25_f4_p5b_l50` as a lightweight reference.
 2. Build a working end-to-end search pipeline and demo.

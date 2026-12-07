@@ -1,6 +1,6 @@
 # Retrieval Results and Reranking Handoff
 
-**Status:** Retrieval experimentation is complete. Pretrained cross-encoder reranking is the next stage.
+**Status:** Historical retrieval shortlist and CPU benchmark before the December 7 refinement amendment. The results below remain baselines for R2–R6. [Current roadmap](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
 
 ## 1. Selected retrieval inputs
 

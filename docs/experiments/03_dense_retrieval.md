@@ -303,3 +303,10 @@ E5 F5 and F7 had positive paired differences against E5 F2, and E5 F5 had a posi
 Discontinue further MS MARCO experiments and retain its D2 artifacts as a historical comparison. Its F2 Strict R-cap@50 was .5034, with a negative paired difference against F2 BM25 and against each of the other D2 models.
 
 Representation and fine-tuning decisions remain provisional until the tokenization and truncation audit (§4.2) and the product attribute audit (§4.3). Retrieval error analysis and sparse–dense complementarity analysis, including candidate overlap and complementary misses, remain pending. Final pipeline selection and held-out evaluation remain pending.
+
+
+## 12. R3 representation refinement
+
+Complete D0 on actual model tokenizers before choosing new encoding runs. Measure effective lengths, truncation and retained tokens by field, including prompts and special tokens. Use the results to prioritize bounded serialization and field-order contrasts. Keep a strong category-free dense representation. Attribute filtering, deduplication, grouping and field-aware budgets depend on audit evidence and measured token cost. Reuse matching encodings and set a catalog encoding budget before execution.
+
+Compare concatenated text with field-wise embeddings at fixed weights. For unit query vector `q` and unit field vectors `v_f`, the weighted sum of cosine similarities equals the inner product of `q` with the precomputed sum `Σ w_f v_f`. Cosine search on the normalized aggregate instead divides that score by the product-specific norm of the sum and can change rankings. Specify missing fields, weight renormalization and zero aggregate handling before comparing. Both formulations can store one aggregate vector per product for a fixed weight setting. Evaluate cost and quality on the same catalog and queries. R4 then uses a matched pretrained reference for supervised adaptation. [Roadmap amendment](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)

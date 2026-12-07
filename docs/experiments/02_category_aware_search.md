@@ -19,12 +19,13 @@ The WANDS authors used a proprietary query classifier during iterative mining to
 
 | Setting | Inputs |
 |---|---|
-| Query-only | Raw query text and available catalog metadata |
-| Category-assisted | Raw query text, catalog metadata and the supplied WANDS `query_class` as an upstream prediction |
+| Category-free | Raw query text and product name, description and structured features. No explicit product class, hierarchy or query class. |
+| Catalog category-aware | Raw query text and product text with optional class and/or hierarchy. |
+| Query category-assisted | Raw query text and supplied WANDS `query_class` prediction, with optional catalog category fields. |
 
-Report results separately by setting. WANDS `query_class` is a supplied model prediction. It provides neither a ground-truth intent label nor evidence of an independently implemented classifier. Report future practical predictions as their own condition.
+Q0 denotes raw queries in either of the first two settings. In the intended system the hierarchy is constructed from assigned product class. Class-only and hierarchy-only runs are controlled ablations of the representation and both depend on product classification. Report offline product classification, hierarchy construction, online query classification, and retrieval and ranking costs separately. The supplied WANDS labels and predictions provide neither classifier-quality nor classifier-cost measurements for the original systems. The judgment pooling caveat above applies to all comparisons.
 
-Full-catalog candidate generation can recover products outside the original candidate pool. Fixed-pool reranking can only reorder products already present. Keep the two evaluations distinct and use the existing metrics for each.
+Full-catalog candidate generation can recover products outside the original candidate pool. Fixed-pool reranking can reorder candidates in its input pool. Keep the two evaluations distinct and use the existing metrics for each.
 
 ## 3. Experiment plan
 
@@ -39,6 +40,10 @@ Full-catalog candidate generation can recover products outside the original cand
 Q1 is a completed early controlled experiment. Its validation results may inform later development. The original plan placed Q2–Q4 after S5–S6. In the pipeline-first roadmap, Q2 remains a high-priority targeted candidate once a dense baseline is available. Reconsider Q3 and Q4 across dense, hybrid and ranking architectures as candidate pools and system limitations become clearer. These deferred experiments are optional. Proceed when observed limitations, expected system-level benefits and available time justify a targeted comparison. Keep the existing evaluation settings and safeguards. [Current execution roadmap](../experimental_protocol.md#710-experimental-scope-and-execution)
 
 Q4 measures directional empirical compatibility. Semantic similarity between class names is a separate signal and may be symmetric. Relevance probabilities estimated from WANDS are conditional on the judged candidate pool and lack catalog-wide calibration. Use a dedicated train-only coverage analysis before deciding the estimator, smoothing, backoff, multiple-class aggregation or score fusion.
+
+### R5 transfer
+
+After R4, transfer Q1 supplied-class expansion to selected improved sparse and dense retrievers and run bounded Q2 weighting comparisons in both families. Compare against matched Q0 references and report query category-assisted results separately. A standalone query classifier is optional. Q3 and Q4 remain conditional. Detailed sparse weighting and dense query representation choices remain open. [Roadmap amendment](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
 
 ## 4. Safeguards
 

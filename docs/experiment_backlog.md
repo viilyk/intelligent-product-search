@@ -2,7 +2,7 @@
 
 This document tracks optional experiments and research directions. Experiments promoted to an active protocol retain the status specified there.
 
-Experiments should be scheduled based on observed limitations, expected system-level improvements and available time.
+Experiments should be scheduled based on observed limitations, expected system-level improvements and available time. The [December 7 roadmap amendment](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07) schedules the dense tokenizer audit and field-wise retrieval, supervised bi-encoder adaptation, Q1 transfer and Q2 at their respective stages. R2 completed S4 and S5. BM25F remains conditional because the category-weight results did not isolate a repeated-term scoring failure. BM25F, further preprocessing, optional representation changes, Q3/Q4, learning curves and cross-domain transfer retain evidence-based revisit conditions.
 
 ## 1. Product Representation
 
@@ -53,12 +53,12 @@ Query-aware attribute selection must include the computational cost of the selec
 | TRN-03 | Negative sampling strategies | Improve discrimination between relevant and lexically similar irrelevant products | Supervised bi-encoder |
 | TRN-04 | Catalog expansion and drift | Assess retrieval robustness to changes in the product catalog | Generalization |
 
-The current roadmap defers supervised bi-encoder development. The general protocol retains the E3 experiment definitions. Keep the existing train retrieval artifacts for future work.
+R4 schedules a supervised bi-encoder baseline and a judged-negative comparison. Review and reuse the existing train retrieval artifacts. The E3 definitions remain in the general protocol.
 
 | Existing ID | Revisit condition |
 |---|---|
-| E3.1–E3.5 | Revisit supervised bi-encoder fine-tuning if validation error analysis and low candidate-pool oracle quality indicate that relevant products are missing despite hybrid retrieval. |
-| TRN-03 / E3.3–E3.4 | Revisit negative sampling and hard negative mining if supervised retrieval is resumed and judged errors show recurring confusable products. Use train judgments and keep unjudged candidates distinct from confirmed negatives. |
+| E3.1–E3.5 | Establish the required R4 baseline and matched full-catalog evaluation. Use evidence from that baseline before adding graded training or other optional variants. |
+| TRN-03 / E3.3–E3.4 | Compare ordinary judged negatives with judged hard negatives under R4. Use train judgments and keep Partial and Unjudged distinct from confirmed negatives. |
 | TRN-01 | Revisit the training query-group learning curve once a supervised baseline exists and the effect of available in-domain supervision is unclear. |
 | TRN-02 | Revisit cross-domain retrieval pretraining if the learning curve or other supervised validation evidence points to limited in-domain supervision or poor generalization. |
 
@@ -111,13 +111,13 @@ Optional experiments should be prioritized when they:
 
 The held-out test split must not be used to prioritize backlog experiments.
 
-Deferred experiments remain optional even when the protocols define them. Hybrid retrieval experimentation is complete. Prioritize pretrained cross-encoder reranking and a working end-to-end search pipeline and demo. Then evaluate targeted supervised improvements before final held-out evaluation. Outside the agreed hybrid grid, use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#end-to-end-execution-amendment-2026-12-05)
+Deferred experiments remain optional. The initial hybrid runs are historical baselines. R3 dense representation and R4 supervised bi-encoder adaptation precede R5 query understanding and updated hybrid selection, followed by R6 reranking. Use bounded comparisons tied to observed limitations. [Current execution roadmap](experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
 
 | Deferred experiment | Priority and revisit condition |
 |---|---|
 | P4 numeric and unit normalization | Revisit if numerical or unit mismatches limit the resulting pipeline. |
-| S4 BM25 tuning, S5 field weighting, S6 BM25F | High priority when observed sparse limitations suggest useful system-level improvements. |
-| Q2 weighted query expansion | High-priority candidate once a dense baseline is available. |
+| S6 BM25F | Revisit if independent field saturation causes recurring judged regressions from overlapping terms. S4 and S5 are complete. |
+| Q2 weighted query expansion | Required under R5 after R4, with bounded comparisons and separate query category-assisted results. |
 | Q3 explicit and Q4 learned class compatibility | Reconsider for dense and hybrid candidate generation or fixed-pool ranking. Keep train-only estimation safeguards for Q4. |
 | S7 final sparse comparison | Revisit if a separate comparison helps final pipeline selection. Provisional sparse baselines support earlier work. |
 

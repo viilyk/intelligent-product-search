@@ -1,6 +1,6 @@
 # Unified CPU Retrieval Benchmarking Protocol
 
-**Status:** Implemented for the validation shortlist and tested with synthetic inputs. Live ranking checks and measurements are pending.
+**Status:** Live checks and measurements are complete for the historical validation shortlist. Reuse this protocol when a refined candidate is retained for comparable CPU benchmarking. [Saved results](06_retrieval_results.md)
 
 ## 1. Scope and shortlist
 

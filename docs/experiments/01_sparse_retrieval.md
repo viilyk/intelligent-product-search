@@ -250,6 +250,8 @@ Retrieval metrics retain their predefined denominators when fewer than K candida
 
 ## 9. Experimental Sequence
 
+The sequence below records the earlier sparse decisions. [Section 12](#12-r2-retrieval-refinement) defines the active R2 scope and S4/S5 proposal.
+
 | ID | Experiment |
 |---|---|
 | S1 | Initial name-only BM25 baseline |
@@ -307,3 +309,72 @@ Detailed implementation decisions and protocol amendments are documented during 
 Sparse retrieval configurations are subsequently considered for global retrieval shortlisting according to the general Experimental Protocol.
 
 The former category-aware research notes are now developed in the [cross-stage protocol](02_category_aware_search.md). The CAT-01–CAT-06 identifiers are retained in the [experiment backlog](../experiment_backlog.md#4-query-understanding-and-category-aware-search).
+
+## 12. R2 retrieval refinement
+
+The December 7 amendment makes S4 and S5 required after the initial P5b ablation and bounded preprocessing fusion. S6 and further preprocessing are conditional. The previous baselines, stage IDs and evaluation definitions remain in use. [Roadmap amendment](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)
+
+### Initial ablation and fusion
+
+At Q0, P5b, k1 = 1.2 and b = 0.75, compare F5-V, F5-C-V, F5-H-V and the verified saved F6-V control. The new representation IDs F5-C and F5-H append class and hierarchy respectively to F5. The V suffix indicates feature values only across all four settings. Both category fields use their existing serialization. All queries search the full catalog. Class-only and hierarchy-only each depend on offline product classification in the intended pipeline.
+
+Replay weighted RRF for saved F6-V P0 and P5b at equal source depths of 100 or 500, P0 weights of 0.25 or 0.50 and smoothing 60. Use the same output cutoffs for the fused and standalone runs. The notebook reports the existing metrics and aligned query-group bootstrap intervals with 10,000 resamples and seed 42. A retained fusion would require live CPU measurement of both retrievers and the merge. [Executed validation notebook](../../notebooks/06_sparse_retrieval_refinement.ipynb)
+
+### Earlier S4 proposal · Standard BM25
+
+1. Carry forward F5-V and one catalog category-aware representation selected from the P5b ablation. Keep F6-V as a historical control. Freeze P5b, Q0, catalog and evaluation. Select a category-aware representation on validation using the primary metric, the Full and Oracle NDCG guardrails and whether both fields offer a useful increment.
+2. Build one inverted index per selected representation. Reuse its postings, term frequencies, product IDs, document lengths and average length for every pair. IDF depends only on catalog size and posting document counts, so it can also be reused. Today creating a BM25 instance on the same index recomputes IDF and the length-normalization vector. Start with index reuse. Cache IDF or query tokens if measured startup cost warrants it. The length vector depends on b and can be reused across k1 values.
+3. Propose a 3 × 3 grid with k1 in {0.6, 1.2, 1.8} and b in {0, 0.4, 0.75}, including the historical pair. Permit up to two local follow-ups per representation if there is a clear boundary winner and enough evidence to justify them. This caps the plan at 22 settings across two representations, including existing control measurements. Choose on Strict R-cap@50 and report Strict Recall, Full NDCG@10, Oracle NDCG@10 and Judged@50 plus paired intervals against the control. Keep choices provisional. Benchmark live CPU finalists under the common protocol.
+
+Scoring scans the postings for unique query tokens and accumulates a float64 vector over the 42,994-product catalog. Apply the existing positive-score and deterministic score/product-ID ordering rules before evaluating cutoffs. The 18 grid settings require at most 1,728 query scoring passes before reuse of saved controls. Reuse avoids 16 index rebuilds versus rebuilding at every grid point. A full scoring vector is about 0.33 MiB, and the same index can be reused sequentially to bound peak memory.
+
+### Earlier S5 proposal · Weighted Field BM25
+
+Build one aligned full-catalog inverted index per field using P5b and current serialization. Score name, description, structured feature values, class and hierarchy independently. Each field uses its own term frequencies, document frequencies and average length. Keep all catalog products aligned to the same IDs. Missing or empty fields yield a zero score. An entirely empty field has no postings. Use catalog size for IDF and include zero-length documents in each field's average initially, matching the existing implementation on a full-catalog field index.
+
+Sum the independent field scores before final top-k selection. Fix name weight at 1 and constrain the remaining weights to be nonnegative. For the category-free branch, set both category weights to zero. This preserves term evidence even when its product is outside every individual field's top-k. Report field-wise score quantiles on validation to understand scale differences from IDF, length and field structure. Relative weights should account for those differences. Keep score scaling fixed within the first comparison. Query-wise normalization would change the scoring model and should be evaluated separately if needed.
+
+1. Freeze one BM25 parameter pair initially across fields. Use the S4 winner for the matching information setting as a starting point, with the historical pair as an anchor if the S4 result is unstable. S4 optimizes concatenated documents, so its winner need not be optimal for independent fields. Avoid field-by-field k1/b tuning in the first round.
+2. Fit the category-free controls first. From weights (name 1, description 1, features 1), try changing description and then feature weight in one coordinate pass, using {0, 0.5, 1, 2} and carrying forward the best eligible setting at each step. Retain the uniform and name-only controls. Compare with tuned concatenated F5-V.
+3. For the category-aware branch, carry forward those selected text weights. Compare class-only and hierarchy-only at weights {0.25, 0.5, 1}, then compare the best single-field setting with both best weights and one half-weight combination. If the matching S4 parameters differ from category-free, score the category-free text weights with that same pair as the zero-category control for the incremental S5 contrasts. Keep the two setting selections separate and compare the category-aware winner with its tuned concatenated baseline.
+4. Only after weight selection, consider a single shared k1/b sensitivity contrast at fixed weights if the S4 start and the observed field scores justify it. Recompute affected score matrices for that pair. Keep every validation sweep descriptive and live-benchmark only retained finalists. If independently saturated class and hierarchy scores repeatedly reward duplicate terms and degrade judged top ranks despite reducing or removing one weight, consider S6 BM25F. Its shared document-level IDF and saturation across the weighted field term frequencies directly test that explanation.
+
+For one fixed parameter pair, score each field once for each validation query, then reuse the aligned 96 × 42,994 score matrix per field across weight trials. The initial five fields require up to 480 field/query scoring passes at that pair. A float64 matrix is 31.49 MiB, with 157.45 MiB for all five. Float32 would halve that to 78.72 MiB if cutoff ranking and metric parity are verified. Use float64 as the reference. A second pair can be processed sequentially. Start with a query-sized sum buffer (0.33 MiB), accumulate complete weighted scores and run the existing deterministic top-k immediately. Avoid storing a dense result tensor across weight trials. If memory is tight, process query blocks or memory-map the fixed score matrices. The saved concatenated F6-V P5b index has 3,783,259 postings, about 28.86 MiB in posting arrays at two int32 values per posting, plus about 0.49 MiB in catalog ID and length arrays. Per-field indexes can duplicate terms across fields and add Python object and IDF overhead. Measure their actual posting counts, startup peak RSS and live CPU p95 before selection. Cached full-catalog scores estimate validation sweep cost. Live field scoring still requires the retained indexes and per-query accumulation.
+
+
+## 13. S4 and S5 optimization
+
+The settings below supersede the earlier proposals in §12. Use standalone P5b and Q0 throughout. Keep category-free and catalog category-aware candidates separate. Class and hierarchy require offline product classification. Historical F6-V P5b provides an additional control and its existing pool oracle remains relevant. [Optimization notebook](../../notebooks/07_sparse_optimization.ipynb)
+
+- **S4.** Use F5-V and F5-C-V. Build each index once. Cross k1 values {0.5, 0.8, 1.2, 1.5, 2.0} with b values {0, 0.25, 0.5, 0.75, 1}. Use the direct default BM25 path for ordered-ID and score parity. The previous notebook retained new F5/F5-C rankings only in memory. Its published validation metrics are the historical reproduction target.
+- **S5.1.** With shared k1 = 1.2 and b = 0.75, test the 25 pairs of description and feature weights in {0, 0.25, 0.5, 1, 2}. Name weight is 1. Each field includes every product when computing IDF and average length. Missing values are zero-length documents with no postings. Score every candidate before deterministic positive-score top-K selection.
+- **S5.2.** Retain two text settings. At each, test class-only and hierarchy-only weights {0.1, 0.25, 0.5, 1}, with zero as the matched text control. Cross the best two positive class weights with the best two positive hierarchy weights. This bounds the category sweep at 24 settings.
+- **S5.3.** For the strongest category-free and category-aware S5 settings, hold weights and k1 fixed and compare b in {0, 0.5, 0.75, 1}. This adds six settings; it does not search field-specific normalization.
+- **Selection and cost.** Select independently by information setting, using Strict R-cap@50 and Full NDCG@10 to resolve ties, then prefer fewer active fields for S5. Use paired query-group intervals and complementary metrics to interpret choices. Measure only the shortlisted live CPU paths. Each worker builds active indexes from the catalog, checks ordered top-50 parity and reports p50/p95 and initialized and lifetime peak RSS. Lifetime peak includes index construction. Report offline product classification and hierarchy cost separately when such measurements become available. S5 cache matrices are experimental only.
+
+### Results and handoff
+
+The tuned concatenated models both select k1 = 1.5 and b = 0.25. Category-free gains +0.0141 Strict R-cap@50 over its default (95% paired group interval [0.0002, 0.0302]). Class-only gains +0.0111 [−0.0003, 0.0232]. Both gain pool-oracle NDCG and lose Full NDCG@10 at the point estimate. High b and high k1 together are the weakest sampled region for both.
+
+| Q0 P5b configuration | Strict R-cap@50 | Strict Recall@50 | Full NDCG@10 | Oracle NDCG@10, pool 50 | Judged@50 | CPU p95 (ms) | Init RSS delta (MiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| S4 F5-V | 0.6327 | 0.5300 | 0.6627 | 0.9075 | 0.7254 | 1.528 | 108.7 |
+| S4 F5-C-V | 0.6562 | 0.5507 | 0.6736 | 0.9159 | 0.7340 | 1.887 | 109.5 |
+| S5 category-free | 0.6188 | 0.5085 | 0.6830 | 0.9073 | 0.8388 | 2.198 | 98.3 |
+| S5 hierarchy-only | 0.6306 | 0.5224 | 0.6785 | 0.9109 | 0.8169 | 2.463 | 100.3 |
+| Historical F6-V | 0.6430 | 0.5373 | 0.6889 | 0.9093 | 0.7371 | 1.852 | 110.2 |
+
+The S5 category-free winner gives name, description and feature values weights of 1, 0.5 and 0.25 with shared b = 0. The catalog category-aware winner uses the same text weights, class 0 and hierarchy 1 with shared b = 0.5. Both have k1 = 1.2. At b = 0.75 hierarchy alone beats class alone and the bounded class-plus-hierarchy combinations for Strict R-cap@50 at both text seeds. These small differences do not isolate repeated-term reinforcement. Adding hierarchy improves the S5 text control, but the selected hierarchy-only variant trails matching concatenated F5-H-V on Strict R-cap@50 by -0.0058 [-0.0522, +0.0422]. Lower b improved the tested category-free weights. The hierarchy-only sample has its highest Full and Oracle NDCG at b = 0 and highest Strict R-cap at b = 0.5. This is fixed-weight sensitivity, with no field-specific or joint reoptimization.
+
+The selected S5 variants improve Broad Recall@50 and judgment coverage over both tuned concatenated variants. They also incur larger individual query regressions and lag their matching-setting S4 controls on Strict R-cap@50 by 0.0139 and 0.0256. The paired intervals cross zero. The S4 class-only run gives the strongest top-50 union oracle with both existing dense references, 0.7601 with E5 F5 and 0.7610 with E5 F7. Those are judgment-based coverage ceilings. The S5 score grids use full-catalog matrices, while the timed paths build only active indexes and score live. RSS deltas use a common post-load baseline. Upstream product classification and hierarchy construction are outside these CPU timings.
+
+Carry the tuned S4 F5-V and F5-C-V configurations forward as provisional raw-query candidates. Retain historical F6-V and the prior defaults for comparisons that emphasize early ordering. Keep the S5 implementation and validation runs available for future quality–cost comparisons. The observed category-weight effects and trade-offs do not warrant BM25F or a larger S5 sweep at this stage. [Executed results](../../notebooks/07_sparse_optimization.ipynb)
+
+
+### Saved artifacts and reuse
+
+The two selected Q0 configurations are versionable JSON files under `configs/sparse/` with IDs `s4_f5_v_k1.5_b0.25` and `s4_f5-c_v_k1.5_b0.25`. Both pass the sparse configuration loader. The verified local S4/S5 archive is `artifacts/sparse_s4_s5_20261207T034412Z_2n13ah22/`. It records the frozen input fingerprints, configurations, ordered predictions, metrics, timing samples, benchmark environment and scorer hashes.
+
+The local `artifacts/r1_r2_readiness/` manifest records the recovery sources for the initial ablation and four P0/P5b fusion configurations. Three ablations reuse saved defaults and the historical hierarchy control. F6-V continues to reference its original saved run. The four fusions were replayed on saved rankings. All seven recovered runs match the metric rows in notebook 06. The same export contains per-run CSVs for the two selected S4 sources, verified against the archived scores, ordered IDs and per-query metrics. These generated directories are Git-ignored. A clean checkout requires the local archives or equivalent reconstruction to access the full results.
+
+The current hybrid runner enumerates pre-refinement pairs. R5 should explicitly register the selected source IDs before using the exported Q0 predictions. Query class expansion requires separate derived configurations and fresh rankings under the existing category-expansion path. The Q0 rankings are their matched controls. [Readiness and handoff](../project_status.md#remaining-work-and-dependencies)

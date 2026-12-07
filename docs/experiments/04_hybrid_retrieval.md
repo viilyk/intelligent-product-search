@@ -1,7 +1,7 @@
 # Hybrid Retrieval Experimental Protocol
 
 **Date:** 2026-12-05  
-**Status:** Agreed for validation. Implementation and experiments are pending.
+**Status:** Initial hybrid validation and CPU benchmarking are complete. R5 is planned after sparse refinement, dense representation work and supervised bi-encoder adaptation.
 
 ## 1. Scope
 
@@ -63,4 +63,9 @@ Use validation Strict R-cap@50, same-pool Oracle NDCG and measured retrieval cos
 
 Report serialized sparse index size as N/A because the sparse index currently exists only in memory. Keep sparse index persistence deferred. Do not introduce serialization solely for benchmarking.
 
-The fusion runner, validation artifact ingestion and provenance checks, and comparable online component timing and peak RAM measurements remain implementation work. [Project status](../project_status.md#remaining-work-and-dependencies) · [Backlog](../experiment_backlog.md)
+The initial fusion runner, validation checks and CPU benchmarks are complete. [Saved results and measurements](06_retrieval_results.md) · [Project status](../project_status.md#remaining-work-and-dependencies)
+
+
+## 7. R5 updated hybrid retrieval
+
+Use the improved sparse and dense retrievers after R4. Transfer Q1 and evaluate bounded Q2 for both retriever families against matched raw-query controls. Report catalog category-free and category-aware raw-query results and the query category-assisted results separately. Reevaluate source complementarity, fusion and shortlist costs before selecting candidate providers for R6. R6 measures pretrained and supervised reranking on identical pools and compares budgets including 50 and 100. [Roadmap amendment](../experimental_protocol.md#retrieval-refinement-roadmap-amendment-2026-12-07)

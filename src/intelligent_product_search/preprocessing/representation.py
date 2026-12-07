@@ -23,6 +23,18 @@ REPRESENTATION_FIELDS = {
         "product_description",
         "product_features",
     ),
+    "F5-C": (
+        "product_name",
+        "product_description",
+        "product_features",
+        "product_class",
+    ),
+    "F5-H": (
+        "product_name",
+        "product_description",
+        "product_features",
+        "category hierarchy",
+    ),
     "F6": (
         "product_name",
         "product_description",

@@ -1,5 +1,5 @@
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 import numpy as np
 
@@ -56,13 +56,13 @@ class BM25:
         )
 
     def score(self, query: str) -> np.ndarray:
+        return self.score_terms(dict.fromkeys(self.tokenizer(query)))
+
+    def score_terms(self, query_terms: Iterable[str]) -> np.ndarray:
+        """Score distinct, pretokenized query terms in their given order."""
         scores = np.zeros(
             self.index.n_docs,
             dtype=np.float64,
-        )
-
-        query_terms = dict.fromkeys(
-            self.tokenizer(query)
         )
 
         for term in query_terms:

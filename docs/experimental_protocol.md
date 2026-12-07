@@ -715,6 +715,8 @@ Approximate indexing may subsequently be investigated as a computational optimiz
 
 ### 7.4. Supervised Dense Retrieval
 
+R4 is active planned work after the R3 representation audit and targeted experiments. See the [roadmap amendment](#retrieval-refinement-roadmap-amendment-2026-12-07) for the required judged-negative comparison and full-catalog evaluation.
+
 Supervised retrieval experiments investigate whether relevance judgments from the target domain improve pretrained bi-encoders.
 
 | ID | Experiment | Objective |
@@ -780,6 +782,8 @@ Hybrid configurations are compared with their individual retrieval components.
 The [hybrid retrieval protocol](experiments/04_hybrid_retrieval.md) specifies the initial validation grid, benchmarking and shortlisting. Deferred fusion extensions are tracked in the [backlog](experiment_backlog.md#5-hybrid-retrieval).
 
 ### 7.7. Reranking
+
+R6 follows updated hybrid candidate selection. The [roadmap amendment](#retrieval-refinement-roadmap-amendment-2026-12-07) requires pretrained and supervised cross-encoder comparisons on identical pools and a pool-size comparison including 50 and 100.
 
 Reranking experiments evaluate improvements in candidate ordering using pretrained and supervised relevance models.
 
@@ -883,6 +887,26 @@ This amendment supersedes the earlier execution order that placed domain adaptat
 5. Lock the best-quality and efficiency-oriented configurations, perform the prescribed final refit where applicable, and evaluate on the held-out split.
 
 Supervised bi-encoder experiments, negative sampling and hard negative mining, the training query-group learning curve and cross-domain pretraining remain deferred. Their experiment definitions and identifiers remain in §§7.4–7.5. Further fusion and retrieval efficiency work follows the [backlog revisit conditions](experiment_backlog.md). Existing splits, eligibility, metrics and selection procedures continue to apply.
+
+#### Retrieval refinement roadmap amendment (2026-12-07)
+
+This amendment supersedes the earlier execution order. Historical decisions, experiment IDs, rankings and results remain part of the record. The frozen split, full catalog, relevance definitions, metric eligibility, CPU reference environment and final evaluation procedure continue to apply. Detailed decisions for later stages require their dedicated protocols.
+
+| Stage | Required work | Conditional work |
+|---|---|---|
+| R1 · Targeted retrieval error analysis | Completed on frozen validation. Use the existing findings and saved artifacts. | — |
+| R2 · Sparse refinement | Completed P5b category-free BM25, separate class and hierarchy ablation, bounded preprocessing fusion, S4 standard BM25 tuning and S5 Weighted Field BM25. | S6 BM25F and preprocessing changes justified by observed failures. |
+| R3 · Dense representation | Complete the actual-tokenizer length, truncation and field-retention audit. Compare targeted serialization and field-order refinements and fixed-weight field-wise embeddings. Retain a strong category-free representation and bound new full-catalog encodings. | Attribute filtering, deduplication, grouping, field budgets and further audit-driven variants. |
+| R4 · Supervised bi-encoder adaptation | Review and reuse the train retrieval exports, construct a training set, use a relevance-aware objective and compare ordinary judged negatives with hard negatives. Evaluate against matching pretrained checkpoints and representations through full-catalog retrieval. | Graded training, query-group learning curves and cross-domain transfer. |
+| R5 · Query understanding and updated hybrid | Transfer Q1 to selected improved sparse and dense retrievers, test bounded Q2 weighting for both, revisit complementarity and fusion, and shortlist candidate providers. Report query category-assisted results separately from raw-query results. | Q3 and Q4. A standalone query classifier is optional. |
+| R6 · Cross-encoder reranking | Compare pretrained and supervised cross-encoders on identical candidate pools and compare candidate budgets including 50 and 100. | Additional variants justified by candidate-pool and CPU results. |
+| R7 · Final pipeline evaluation | Compare end-to-end systems and computational costs, lock final configurations, perform the prescribed supervised refit and evaluate on the held-out split. | — |
+
+R4 uses train-only evidence for labels and mining. Partial and Unjudged pairs have distinct semantics and are never automatically treated as confirmed negatives. The pretrained and supervised comparisons reuse the same representation and checkpoint where the comparison isolates adaptation.
+
+Use three information settings. **Category-free** uses raw query text, product name, description and structured features. **Catalog category-aware** also uses product class and/or category hierarchy, with raw query text. **Query category-assisted** uses raw query text plus the supplied WANDS `query_class` prediction, with optional catalog category fields. Hierarchy derives from assigned product class in the intended pipeline. Class-only and hierarchy-only are controlled representation ablations with the same classification dependency. Report offline product classification, hierarchy construction, online query classification, and retrieval and ranking costs separately. The supplied WANDS categories provide no measurement of the original classifiers' quality or cost. Category-related judgment pooling caveats still apply. [Category-aware protocol](experiments/02_category_aware_search.md)
+
+[R1 error analysis](../notebooks/05_retrieval_error_analysis.ipynb) · [R2 sparse protocol and S4/S5 results](experiments/01_sparse_retrieval.md#13-s4-and-s5-optimization) · [R3 dense protocol](experiments/03_dense_retrieval.md) · [R5 hybrid protocol](experiments/04_hybrid_retrieval.md)
 
 ## 8. Model Selection
 

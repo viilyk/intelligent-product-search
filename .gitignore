@@ -44,3 +44,4 @@ Thumbs.db
 /results/train_retrieval/
 
 *.log
+/results/hybrid/validation/per_query_metrics.csv

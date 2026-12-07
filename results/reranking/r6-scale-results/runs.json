@@ -1,0 +1,78 @@
+{
+  "CE-R6": {
+    "checkpoint": "cross-encoder/ettin-reranker-150m-v1",
+    "revision": "025501c4e0f9bbeb4c5b198318e0089ff061cc14",
+    "max_length": 256,
+    "status": "scored",
+    "representation": {
+      "id": "F5/R1",
+      "fields": [
+        "product_name",
+        "product_description",
+        "product_features"
+      ],
+      "include_feature_keys": true
+    },
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "0dd04496917f100307bc37e0fc7acb8750bb8781badfdb21a368b0e965a0d981",
+      "2_Dense/model.safetensors": "bc39a6bdfd371a47a08fbf84781bc7224b846ec0e15213b560d2abbbfb323b75",
+      "3_LayerNorm/model.safetensors": "a119c63bd3b89934c89f2394e2278014e663e01625dc322c603ddbf24b10325c",
+      "4_Dense/model.safetensors": "cececab2925f12c9c7541d5d438202a6eec4b503658e0e64790f2d0414ede6a8"
+    },
+    "parameter_dtype": "torch.float32",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        256
+      ],
+      "logits": [
+        11.5546875,
+        9.25
+      ],
+      "pretrained_head_verified": true
+    },
+    "pair_scores": "CE-R6_pair_scores.csv"
+  },
+  "CE-R7": {
+    "checkpoint": "cross-encoder/ettin-reranker-400m-v1",
+    "revision": "5dca36282a5d85f368d2544002513a29159b4c9e",
+    "max_length": 256,
+    "status": "scored",
+    "representation": {
+      "id": "F5/R1",
+      "fields": [
+        "product_name",
+        "product_description",
+        "product_features"
+      ],
+      "include_feature_keys": true
+    },
+    "license": "Apache-2.0",
+    "tokenizer": "TokenizersBackend",
+    "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    "attention": "sdpa",
+    "weights_sha256": {
+      "model.safetensors": "4b8364853f7ed939d93d3ae8b4ead502db7b86b7a67ed2046907166477d947c2",
+      "2_Dense/model.safetensors": "c8f99555ed4aad347dca99afeb5609ba2f803c0b54592a9f3ef26ad60ac9d4c2",
+      "3_LayerNorm/model.safetensors": "c3bc9839299b6c8b7d473279ef9e1ec1a5d70d63581383b963e51df692676817",
+      "4_Dense/model.safetensors": "83ab91e7f5f697783a49c5864bd552844fa06b5dc6b80e795823c2a5e932b311"
+    },
+    "parameter_dtype": "torch.float32",
+    "smoke": {
+      "effective_lengths": [
+        15,
+        256
+      ],
+      "logits": [
+        11.2734375,
+        10.1484375
+      ],
+      "pretrained_head_verified": true
+    },
+    "pair_scores": "CE-R7_pair_scores.csv"
+  }
+}

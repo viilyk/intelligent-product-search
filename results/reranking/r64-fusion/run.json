@@ -1,0 +1,91 @@
+{
+  "pool_manifest_sha256": "173614d7016c8091f0b48c26e5d4865c32be1a37a89d425f151cefa376b20f89",
+  "input_checksums_sha256": "19b758e311180cbdd1073bd3d9b9b53a1ab26aa8c8a41602cb2bd03dc0509e55",
+  "dataset_fingerprints": {
+    "product.csv": "d993926254572e6eba96c8fd87cc549a17fb91ad3748308036eee4cf92b10ac6",
+    "query.csv": "63b61660560fecc33ec490804c7e2b81402ee3e7c31a9cbb5e03736639f68e95",
+    "label.csv": "c11fe81ad62f17f56f316b0ec9630ebe8fbe1393578cb0ca4f05c17253a180ef",
+    "query_splits.csv": "246ba31e2c2b0d083e6343ad12ff01d757948dd81df17a1e44384d38a402799e",
+    "split_config.json": "128e770f3d482ab6389086cb8c5bf683aceecd71665dff2c3865688c2c041e76"
+  },
+  "models": {
+    "CE1": {
+      "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+      "checkpoint": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "score_path": "r61-results/CE1_pair_scores.csv",
+      "sha256": "e0097518bc49621ffa606ae7bacf56d53358d817b3cf4b00d792b3d3c9e7a544"
+    },
+    "CE2": {
+      "revision": "9e4aa35321a6dd1a43ca313f500c4b4f7cfb5cc6",
+      "checkpoint": "cross-encoder/ettin-reranker-17m-v1",
+      "score_path": "r61-results/CE2_pair_scores.csv",
+      "sha256": "bf03d9f6e4b34a910443c8a91e5250b5ae8fa4217824f3da1e4599a9f98abf28"
+    },
+    "CE3": {
+      "revision": "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd",
+      "checkpoint": "cross-encoder/ettin-reranker-32m-v1",
+      "score_path": "r61-results/CE3_pair_scores.csv",
+      "sha256": "25213a20cf24f533b063df7afcb9e86d46ba90dacc7096e0dffb9b5662a1fd22"
+    },
+    "CE-R1": {
+      "revision": "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd",
+      "checkpoint": "cross-encoder/ettin-reranker-32m-v1",
+      "score_path": "r62-results/CE-R1_pair_scores.csv",
+      "sha256": "9a98c82ed78542cf471a7c6658f352a305dc660f71e15a55189c14373c22050e"
+    },
+    "CE-R2": {
+      "revision": "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd",
+      "checkpoint": "cross-encoder/ettin-reranker-32m-v1",
+      "score_path": "r62-results/CE-R2_pair_scores.csv",
+      "sha256": "913fdfe7c69c8aa16b761e4a331438b820ee4edcff06407d68bbbde4dbed93ef"
+    },
+    "CE-R3": {
+      "revision": "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd",
+      "checkpoint": "cross-encoder/ettin-reranker-32m-v1",
+      "score_path": "r62-results/CE-R3_pair_scores.csv",
+      "sha256": "4ddb7a77af52a4c34aa33898f0559da975ba8b4d10a4e0dddac28b1bd5ac7fc7"
+    },
+    "CE-R4": {
+      "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+      "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+      "score_path": "r6-size-results/CE-R4_pair_scores.csv",
+      "sha256": "90e98651ab4ed71dd49d579da56082fa71066dbce50693a0abf71aacb4d4a4bd"
+    },
+    "CE-R5": {
+      "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+      "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+      "score_path": "r6-size-results/CE-R5_pair_scores.csv",
+      "sha256": "1de9438e21dad273e11de8a6e1c23596dbf706e1185094d50596e56d9b66e79a"
+    }
+  },
+  "split": "validation",
+  "candidate_budgets": [
+    50,
+    100
+  ],
+  "ce_weights": [
+    0.0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0
+  ],
+  "rrf_k": [
+    10,
+    30,
+    60
+  ],
+  "constant_score_normalization": 1.0,
+  "tie_break": "ascending product ID",
+  "previous_global_best_full_ndcg@10": 0.7483017208142689,
+  "fusion_count": 2304,
+  "control_count": 72,
+  "endpoint_order_checks": 512,
+  "elapsed_seconds": 3.9650013289938215
+}

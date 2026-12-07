@@ -229,13 +229,13 @@ Preserve original technical expressions where decomposition introduces additiona
 Evaluate the effect on retrieval quality, false matches, term frequencies, and index statistics.
 ## R6 cross-encoder follow-ups
 
-The current quality priority is retrieval–reranker score fusion on frozen validation pools. CE-R4 is the reference (Ettin 68M, F5/R1, Q0, 256 tokens, 0.7483 Full NDCG@10 with category-aware R5 at budget 50). Pretrained checkpoint, representation, length and 68M size comparisons and both R6.3 objectives are complete. CE-S1 and CE-S2 trailed matched CE-R4. [R6 results and artifacts](experiments/07_cross_encoder_reranking.md#14-rerun-inventory-and-next-quality-priority)
+R6 quality experiments are closed. Offline fusion and the Ettin 150M/400M extension are complete. The locked best-quality pipeline scored 0.7662 validation Full NDCG@10. The existing efficiency candidates await comparable end-to-end CPU benchmarking. [Quality lock and CPU candidates](experiments/07_cross_encoder_reranking.md#17-quality-lock-and-held-out-handoff)
 
-| Area | Planned or deferred work |
+| Area | Deferred work |
 |---|---|
-| Next quality comparison | Retrieval–reranker score fusion using saved original provider scores or ranks and pretrained raw logits |
-| Possible later quality work | Larger pretrained rerankers and cross-encoder-based hard mining from cleaned train judgments |
-| Deferred training | CE-S3, distillation, listwise objectives, sampling ablations and learning-rate grids |
-| Deferred inputs and CPU work | Further representation and pool-size grids, CPU batch-size grids, length-aware batching, INT8 and ONNX Runtime |
+| Model scale and combinations | Larger pretrained checkpoints and cross-encoder ensembles |
+| Supervision and mining | CE-S3, model-based hard mining from cleaned train judgments, distillation, listwise objectives, sampling ablations and learning-rate grids |
+| Additional quality optimization | Further representation and pool-size grids, and further fusion or reranking adjustments |
+| CPU optimizations | Batch-size grids, length-aware batching, INT8 and ONNX Runtime |
 
-Use the frozen splits and evaluator. Keep the final test split isolated through validation selection and configuration lock.
+Use the frozen splits and evaluator. Keep the final test split isolated through configuration lock and run it only under the final evaluation protocol.

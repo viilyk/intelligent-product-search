@@ -1,6 +1,6 @@
 # Cross-encoder Reranking Experimental Protocol
 
-**Status:** The pretrained comparisons and R6.3 CE-S1 and CE-S2 completed on Kaggle T4.
+**Status:** R6 quality experiments are closed. The best-quality pipeline is frozen. Comparable end-to-end CPU benchmarking and held-out evaluation remain pending.
 
 ## 1. Scope and fixed inputs
 
@@ -31,8 +31,8 @@ Use original text, native tokenization and dynamic padding. No sparse stemming, 
 | R6.1 | Compare feasible pretrained checkpoints on F5/R1, Q0, 256 tokens | Skip incompatible models; retain MiniLM as fallback |
 | R6.2 | Completed three Ettin 32M representations at 512, with the original 256-token configuration as reference | Original F5/R1 retained |
 | R6.3 | Completed both matched supervised objectives on the frozen pools | CE-S3 deferred |
-| R6.4 | Prioritize retrieval–reranker score fusion before selecting finalists | Larger pretrained rerankers and cross-encoder hard mining are possible later quality experiments |
-| R6.5 | CPU screening and full benchmark of bounded finalists; select pipelines | No mandatory inference optimization grid |
+| R6.4 | Completed offline fusion and Ettin 150M/400M scaling on frozen pools | Best-quality configuration frozen in §17 |
+| R6.5 | Pending comparable end-to-end CPU benchmarking and efficiency selection | Use saved validation candidates in §17 |
 
 ### 3.1. Pretrained checkpoints
 
@@ -273,9 +273,9 @@ Cells show Full NDCG@10, Pool NDCG@10, delta versus CE-R4, and delta versus no r
 | `s4_f5-c_v_k1.5_b0.25_l500` | 100 | 0.7208 / 0.7631 / -0.0242 / +0.0472 | 0.7121 / 0.7536 / -0.0330 / +0.0384 | 0.7337 / 0.7762 / -0.0114 / +0.0601 |
 
 
-## 14. Rerun inventory and next quality priority
+## 14. Rerun inventory
 
-The best observed pipeline is CE-R4 with category-aware R5 at budget 50 (0.7483 validation Full NDCG@10). The original F5/R1 order and 256-token limit are retained. The CE-S1 epoch peaks were 0.7213 and 0.7177. The best CE-S2 checkpoint reached 0.7337 at step 136. All fully evaluated supervised candidates trailed their matched CE-R4 controls. Defer CE-S3 and prioritize retrieval–reranker score fusion for validation Full NDCG@10. Larger pretrained rerankers and cross-encoder hard mining remain possible afterward. Use the same frozen train/validation splits, candidate pools, evaluator and eligibility rules. Keep test isolated until final configuration lock.
+The best unfused pretrained pipeline before scaling was CE-R4 with category-aware R5 at budget 50 (0.7483 validation Full NDCG@10). The original F5/R1 order and 256-token limit are retained. The CE-S1 epoch peaks were 0.7213 and 0.7177. The best CE-S2 checkpoint reached 0.7337 at step 136. All fully evaluated supervised candidates trailed their matched CE-R4 controls. CE-S3 remains deferred. The completed retrieval–reranker fusion comparison is recorded below. Further quality experiments are deferred to the backlog. Use the same frozen train/validation splits, candidate pools, evaluator and eligibility rules. Keep test isolated until final configuration lock.
 
 | Completed work | Current rerun setting | Retained inputs and results |
 |---|---|---|
@@ -283,10 +283,78 @@ The best observed pipeline is CE-R4 with category-aware R5 at budget 50 (0.7483 
 | R6.1 pretrained | Notebook 11, `STAGE=r61`, CE1/CE2/CE3 | `r61-input.zip`, `r61-results/` |
 | R6.2 representation and length | Notebook 11, `STAGE=r62` | `r62-input.zip` (includes saved CE3 at 256), `r62-results/` |
 | Final model size | Notebook 11, `STAGE=r6-size` | `r62-input.zip` and `r62-results/` or its ZIP, `r6-size-results/` |
+| Bounded scaling and fusion | Notebook 11, `STAGE=r6-scale`, then `scripts/run_r64_fusion.py --scale-results results/reranking/r6-scale-results` | `r62-input.zip`, `r6-scale-results/`, `r64-fusion/` and `r6-scale-fusion/` |
 | R6.3 supervised | Notebook 12, `RUN=CE-S1` or `RUN=CE-S2` | `r63-input.zip`, `r63-packs/`, `r63-metrics/` and `ce-s2-metrics/` |
 
 Paths in the table are relative to `results/reranking/` except the notebooks. The notebooks accept input ZIPs or extracted datasets and have local input bundle preparation cells. Keep the original ZIPs as local or external artifacts to preserve their exact checksums. The training ZIP embeds the verified pack schedule byte for byte and includes the R6 scorer and evaluator code. The current CE-S1 switch restores gain-weighted pairwise loss and epoch-end evaluation using the recorded microbatch of 4 and effective batch of 16. CE-S2 uses soft-target BCE and quarter-epoch screening. Both match the recorded seed, optimizer, warmup, precision and two-epoch schedule in §4.
 
 The saved configurations record checkpoint revisions, tokenizer and weight hashes, software versions, input checksums, and split and pool fingerprints. Completed T4 runs recorded PyTorch 2.11.0+cu130, Transformers 5.7.0, Sentence Transformers 5.4.1 and Tokenizers 0.22.2. The notebooks install the last three pins and use Kaggle's CUDA PyTorch. Match the saved runtime for numerical reproduction. Checkpoints are fetched by revision and their weights are external to Git. CE-S1 and CE-S2 trained weights were not downloaded locally. Saved metrics, pair scores and checkpoint hashes are available locally. Inference with those exact trained weights requires retrieving the Kaggle checkpoint artifacts. Rerun settings and artifact integrity were checked without executing inference or training.
 
-All eight pretrained pair-score files contain finite logits for the same 15,430 frozen validation pairs. All eight frozen provider CSVs retain original retrieval rank and score, and the four original ranking files listed in the pool manifest were verified by checksum. These inputs are sufficient for the planned offline retrieval–reranker fusion comparison without new scoring. [Frozen pool manifest](../../results/reranking/r6_validation_pools/manifest.json) · [CE-R4 pair scores](../../results/reranking/r6-size-results/CE-R4_pair_scores.csv)
+All ten pretrained pair-score files contain finite logits for the same 15,430 frozen validation pairs. All eight frozen provider CSVs retain original retrieval rank and score, and the four original ranking files listed in the pool manifest were verified by checksum. These inputs are sufficient for the offline retrieval–reranker fusion comparison without new scoring. [Frozen pool manifest](../../results/reranking/r6_validation_pools/manifest.json) · [CE-R4 pair scores](../../results/reranking/r6-size-results/CE-R4_pair_scores.csv)
+
+
+## 15. R6.4 offline retrieval–reranker score fusion
+
+Completed 2,304 fusion configurations and 72 distinct controls using saved logits and retrieval scores or ranks. The grid used all eight pretrained configurations, the four frozen validation providers, budgets 50 and 100, CE weights 0.1–0.9, per-query per-pool min-max linear fusion, and weighted RRF at k=10, 30 and 60. The retrieval weight is one minus the CE weight. A constant nonempty score vector normalizes to ones. Exact ties use ascending product ID. All 512 endpoint ranking checks reproduced the controls, and the ranking evaluator confirmed the top five. No models or retrieval systems were run.
+
+Weighted RRF (k=60, CE weight 0.4) with CE-R4, `r5-aware-d3_l200_a50_rrf_k30`, and budget 100 led at **0.7621 validation Full NDCG@10**. It improved by +0.0363 versus matched retrieval-only, +0.0244 versus matched CE-only, and +0.0138 versus the previous global best of 0.7483. Local execution took 3.97 seconds. [Complete grid](../../results/reranking/r64-fusion/aggregate_results.csv) · [Top 10](../../results/reranking/r64-fusion/top10.csv) · [Run record](../../results/reranking/r64-fusion/run.json)
+
+
+## 16. Bounded Ettin scaling
+
+CE-R6 (Ettin 150M, revision `025501c4e0f9bbeb4c5b198318e0089ff061cc14`) and CE-R7 (Ettin 400M, revision `5dca36282a5d85f368d2544002513a29159b4c9e`) passed smoke tests and scored all 15,430 unique validation pairs each on Kaggle T4. Both used Q0, F5/R1, a 256-token limit, SDPA and FP16 autocast. Batch sizes were 16 and 8 respectively. [Saved scoring results](../../results/reranking/r6-scale-results/comparison.csv) · [Run configuration](../../results/reranking/r6-scale-results/config.json) · [Scoring timing](../../results/reranking/r6-scale-results/scoring_summary.csv)
+
+Saved Full NDCG@10 before fusion.
+
+| Provider | Budget | CE-R6 150M | CE-R7 400M |
+|---|---:|---:|---:|
+| `h2_l500_a50_rrf_k60` | 50 | 0.7415 | 0.7507 |
+| `h2_l500_a50_rrf_k60` | 100 | 0.7385 | 0.7527 |
+| `r5-aware-d3_l200_a50_rrf_k30` | 50 | 0.7422 | 0.7496 |
+| `r5-aware-d3_l200_a50_rrf_k30` | 100 | 0.7365 | 0.7473 |
+| `r5-free-d3_l500_a50_score` | 50 | 0.7399 | 0.7446 |
+| `r5-free-d3_l500_a50_score` | 100 | 0.7380 | 0.7458 |
+| `s4_f5-c_v_k1.5_b0.25_l500` | 50 | 0.7326 | 0.7473 |
+| `s4_f5-c_v_k1.5_b0.25_l500` | 100 | 0.7384 | 0.7579 |
+
+| Model | GPU forward | Scoring wall |
+|---|---:|---:|
+| CE-R6 | 105.84 s | 128.27 s |
+| CE-R7 | 264.11 s | 290.37 s |
+
+The local R6.4 grid extension evaluated 576 fusion configurations and 24 controls in 3.50 seconds. The previous grid was reused as the comparison reference. All 128 endpoint ranking checks reproduced their controls. CE-R7 with H2 RRF at budget 100, weighted RRF k=60 and a CE weight of 0.4 reached **0.7662 validation Full NDCG@10**, up **0.0041** over the previous global best of 0.7621. [Complete extension grid](../../results/reranking/r6-scale-fusion/aggregate_results.csv) · [Top ten](../../results/reranking/r6-scale-fusion/top10.csv)
+
+| Model | Provider | Budget | Fusion | CE weight | Full NDCG@10 | Δ vs. 0.7621 |
+|---|---|---:|---|---:|---:|---:|
+| CE-R7 | `h2_l500_a50_rrf_k60` | 100 | RRF k=60 | 0.4 | 0.7662 | +0.0041 |
+| CE-R6 | `h2_l500_a50_rrf_k60` | 100 | RRF k=60 | 0.4 | 0.7596 | -0.0025 |
+
+
+## 17. Quality lock and held-out handoff
+
+| Setting | Frozen value |
+|---|---|
+| Retrieval provider | `h2_l500_a50_rrf_k60` |
+| Candidate budget | 100 |
+| Reranker | CE-R7, `cross-encoder/ettin-reranker-400m-v1` |
+| Checkpoint revision | `5dca36282a5d85f368d2544002513a29159b4c9e` |
+| Product representation | F5/R1, Name → Description → Features with attribute keys and values |
+| Query | Q0, raw query text |
+| Maximum pair length | 256, product-only right truncation |
+| Final retrieval–reranker fusion | Weighted RRF, k=60, CE weight 0.4, retrieval weight 0.6 |
+| Exact ties | Ascending product ID |
+| Validation Full NDCG@10 | **0.7662** (saved full precision 0.7662134614266991) |
+
+The provider retains its original retrieval configuration. Final weighted RRF combines its within-pool ranking and the CE-R7 within-pool ranking. The held-out pipeline uses the pinned pretrained checkpoint, so a supervised train+validation refit does not apply to this lock. The existing split, judgment, metric and test-isolation rules remain in force. [Frozen fusion record](../../results/reranking/r6-scale-fusion/shortlist/01/config.json) · [CE-R7 provenance](../../results/reranking/r6-scale-results/runs.json) · [Frozen provider manifest](../../results/reranking/r6_validation_pools/manifest.json)
+
+Existing validation candidates span reduced reranking depth, lighter rerankers and sparse retrieval. The table records their saved quality without ordering them by CPU efficiency. Apply the existing §8.4 quality tolerance and comparable end-to-end CPU protocol before selecting any efficiency-oriented winner.
+
+| Provider | Budget | Reranker | Final fusion | CE weight | Validation Full NDCG@10 |
+|---|---:|---|---|---:|---:|
+| `h2_l500_a50_rrf_k60` | 50 | CE-R7 (400M, 256) | Min-max linear | 0.7 | 0.7655 |
+| `s4_f5-c_v_k1.5_b0.25_l500` | 100 | CE-R7 (400M, 256) | Min-max linear | 0.9 | 0.7645 |
+| `r5-aware-d3_l200_a50_rrf_k30` | 50 | CE-R4 (68M, 256) | Weighted RRF k=60 | 0.6 | 0.7597 |
+| `h2_l500_a50_rrf_k60` | 50 | CE3 (32M, 256) | Min-max linear | 0.6 | 0.7570 |
+| `h2_l500_a50_rrf_k60` | 50 | CE2 (17M, 256) | Min-max linear | 0.6 | 0.7509 |
+
+The transfer bundles, frozen pools, original provider rankings, all ten pretrained pair-score files, both full grids and their provenance were verified from saved hashes and records. Exact GPU replay depends on the recorded Kaggle runtime and access to the pinned public snapshots. CE-S1 and CE-S2 weights remain on Kaggle. Saved validation scores support offline reproduction of the fusion comparison. Direct CPU end-to-end timing and held-out results are pending. [Original fusion grid](../../results/reranking/r64-fusion/aggregate_results.csv) · [Scaling fusion grid](../../results/reranking/r6-scale-fusion/aggregate_results.csv)

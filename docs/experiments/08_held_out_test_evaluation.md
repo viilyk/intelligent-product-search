@@ -55,3 +55,17 @@ Both checkpoints scored all 9,500 requested pairs on Tesla T4. Pinned revisions,
 The compact release retains the frozen manifest, aggregate and per-query metrics, and scoring provenance. The generated candidate files, full rankings, and transfer ZIPs are local artifacts. Use the [README replay steps](../../README.md#reproducibility) to regenerate them. Retain the original score archive externally for an exact local replay from the saved GPU scores.
 
 [Scoring run](../../results/final_evaluation/r7/evaluation/scoring_run.json) · [Evaluation provenance](../../results/final_evaluation/r7/evaluation/provenance.json) · [Retrieval provenance](../../results/final_evaluation/r7/evaluation/retrieval_provenance.json)
+
+## Supplementary historical baseline
+
+S1 was evaluated on the same 95 held-out queries and full catalog using its original product-name-only F1 representation, P0 tokenizer, raw queries, and BM25 parameters (`k1=1.2`, `b=0.75`). The original retrieval depth was 500. This comparison was added after the R7 configuration lock. The selected pipeline remains CE-R7 fusion at budget 100. [Original S1 configuration](../../results/sparse/s1_bm25_baseline/config.json) · [Supplementary provenance](../../results/final_evaluation/r7/s1-historical/provenance.json)
+
+| Metric | S1 | S4 | Frozen final | S1 → S4 absolute / relative | S1 → final absolute / relative |
+|---|---:|---:|---:|---:|---:|
+| Full NDCG@5 | 0.6437 | 0.6883 | 0.7815 | +0.0447 / +6.94% | +0.1379 / +21.42% |
+| Full NDCG@10 | 0.6469 | 0.6884 | 0.7777 | +0.0415 / +6.41% | +0.1307 / +20.21% |
+| Full NDCG@20 | 0.6490 | 0.6933 | 0.7711 | +0.0442 / +6.82% | +0.1220 / +18.80% |
+| Strict Recall@50 | 0.4011 | 0.5498 | 0.5962 | +0.1488 / +37.10% | +0.1951 / +48.65% |
+| Strict Recall@100 | 0.5282 | 0.6864 | 0.7203 | +0.1582 / +29.94% | +0.1921 / +36.37% |
+
+Strict Recall for the final pipeline describes its H2 candidate provider before reranking. Relative gains use the unrounded S1 mean as their denominator. [S1 aggregates](../../results/final_evaluation/r7/s1-historical/aggregate_metrics.csv) · [Per-query metrics](../../results/final_evaluation/r7/s1-historical/query_metrics.csv) · [Full-precision comparison](../../results/final_evaluation/r7/s1-historical/comparison.csv)

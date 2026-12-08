@@ -10,14 +10,19 @@ The Wayfair WANDS benchmark contains **42,994 products** and **480 search querie
 
 | Pipeline | Test Full NDCG@10 | Absolute gain of final pipeline | Relative gain of final pipeline |
 |---|---:|---:|---:|
-| S4 BM25 | 0.6884 | +0.0893 | +12.96% |
+| Original BM25 (S1) | 0.6469 | +0.1307 | **+20.21%** |
+| Optimized BM25 (S4) | 0.6884 | +0.0893 | **+12.96%** |
 | D3 E5 dense | 0.7112 | +0.0664 | +9.34% |
 | H2 hybrid retrieval | 0.7669 | +0.0107 | +1.40% |
 | **H2 + Ettin 400M with weighted RRF, budget 100** | **0.7777** | — | — |
 
-![Horizontal bar chart of held-out Full NDCG@10 for BM25 (0.6884), E5 dense (0.7112), H2 hybrid (0.7669), and the validation-selected pipeline (0.7777).](docs/experiments/figures/ranking/held-out-ndcg10.png)
+![Horizontal bar chart of held-out Full NDCG@10 for original BM25 (0.6469), optimized BM25 (0.6884), E5 dense (0.7112), H2 hybrid (0.7669), and the frozen final pipeline (0.7777).](docs/experiments/figures/ranking/held-out-ndcg10.png)
 
-H2 reached **0.5962 Strict Recall@50** and **0.7203 Strict Recall@100**. The paired 95% confidence interval for the final pipeline’s absolute gain over H2 was **[−0.0024, +0.0247]**, which includes zero. A budget-50 Ettin 400M configuration reached 0.7831 on test. The budget-100 pipeline remains the final configuration because it was selected on validation. [Held-out evaluation](docs/experiments/08_held_out_test_evaluation.md)
+S1 is the original product-name-only BM25 baseline. Its held-out result comes from a supplementary evaluation of the previously defined configuration. S4 is the optimized sparse baseline. [Supplementary S1 comparison](docs/experiments/08_held_out_test_evaluation.md#supplementary-historical-baseline)
+
+From S1 to H2 hybrid retrieval, **Strict Recall@50 rose from 0.4011 to 0.5962 (+48.65%)** and **Strict Recall@100 rose from 0.5282 to 0.7203 (+36.37%)**. These relative gains measure candidate generation before reranking.
+
+The paired 95% confidence interval for the final pipeline’s absolute gain over H2 was **[−0.0024, +0.0247]**, which includes zero. A budget-50 Ettin 400M configuration reached 0.7831 on test. The budget-100 pipeline remains the final configuration because it was selected on validation. [Held-out evaluation](docs/experiments/08_held_out_test_evaluation.md)
 
 ## System Architecture
 

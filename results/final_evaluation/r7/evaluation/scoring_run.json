@@ -1,0 +1,106 @@
+{
+  "evaluation_manifest_sha256": "91b2c1549efe4d7d11621c742b4b2dd26ad155bcc9d67b2001a8f541fb9f5da8",
+  "input_checksums_sha256": "c2b68832bd4510ccfb9cf28c0251e7955c449c0bbfe9f86ea9b9bfbdf0c5378a",
+  "input_path": "/kaggle/input/datasets/viilyk0kl/intelligent-product-search-r7",
+  "shared_scoring_sha256": "3af00419911e594d254ba48281ff9ba6ac353272898e377bb44881a072d90777",
+  "split": "test",
+  "device": "Tesla T4",
+  "cuda": "13.0",
+  "precision": "FP16 autocast",
+  "padding": "dynamic",
+  "truncation": "only_second/right",
+  "software": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.7.0",
+    "sentence-transformers": "5.4.1",
+    "tokenizers": "0.22.2",
+    "pandas": "2.3.3",
+    "numpy": "2.1.3",
+    "huggingface-hub": "1.33.0",
+    "safetensors": "0.8.0"
+  },
+  "models": {
+    "CE-R4": {
+      "status": "scored",
+      "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+      "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+      "license": "Apache-2.0",
+      "tokenizer": "TokenizersBackend",
+      "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+      "attention": "sdpa",
+      "weights_sha256": {
+        "model.safetensors": "d6aa3080446f53cbc7fc2af35621fcd149eeb8f93def521cadd5b57654f2c422",
+        "2_Dense/model.safetensors": "ee9b8a9186fffb05cea0cd73e2ccfc8a4bf641c075d8f304e5c4e4f5fe0716d0",
+        "3_LayerNorm/model.safetensors": "3906f4be69408f4f370c7bfdc2de6ef825d4d1f4da4f01221d831336c0e3a91a",
+        "4_Dense/model.safetensors": "1a391820f020c8fc3efb1da894e1719cfdfb8a6c73d214f34f5b1802bac8b9dd"
+      },
+      "parameter_dtype": "torch.float32",
+      "smoke": {
+        "effective_lengths": [
+          15,
+          256
+        ],
+        "logits": [
+          11.1875,
+          9.2109375
+        ],
+        "pretrained_head_verified": true
+      },
+      "max_length": 256,
+      "batch_size": 32,
+      "pair_scores": "CE-R4_pair_scores.csv",
+      "pair_scores_sha256": "42bf2edfeba5d755d28012232adc1c538e308a80954f537b186f5e67d17b2fbf",
+      "unique_pairs_scored": 9500,
+      "scoring_wall_seconds": 41.105289193000004,
+      "wall_pairs_per_second": 231.11381008402674,
+      "gpu_forward_seconds": 29.85894274902343,
+      "gpu_forward_pairs_per_second": 318.16263823710597,
+      "effective_tokens_mean": 245.9262105263158,
+      "effective_tokens_p50": 256.0,
+      "effective_tokens_p95": 256.0,
+      "effective_tokens_max": 256,
+      "truncation_rate": 0.8535789473684211
+    },
+    "CE-R7": {
+      "status": "scored",
+      "checkpoint": "cross-encoder/ettin-reranker-400m-v1",
+      "revision": "5dca36282a5d85f368d2544002513a29159b4c9e",
+      "license": "Apache-2.0",
+      "tokenizer": "TokenizersBackend",
+      "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+      "attention": "sdpa",
+      "weights_sha256": {
+        "model.safetensors": "4b8364853f7ed939d93d3ae8b4ead502db7b86b7a67ed2046907166477d947c2",
+        "2_Dense/model.safetensors": "c8f99555ed4aad347dca99afeb5609ba2f803c0b54592a9f3ef26ad60ac9d4c2",
+        "3_LayerNorm/model.safetensors": "c3bc9839299b6c8b7d473279ef9e1ec1a5d70d63581383b963e51df692676817",
+        "4_Dense/model.safetensors": "83ab91e7f5f697783a49c5864bd552844fa06b5dc6b80e795823c2a5e932b311"
+      },
+      "parameter_dtype": "torch.float32",
+      "smoke": {
+        "effective_lengths": [
+          15,
+          256
+        ],
+        "logits": [
+          11.2734375,
+          10.1484375
+        ],
+        "pretrained_head_verified": true
+      },
+      "max_length": 256,
+      "batch_size": 8,
+      "pair_scores": "CE-R7_pair_scores.csv",
+      "pair_scores_sha256": "88014ce57210da396dac1703d0b42a48e273fb409befb75da0c2e6f0b0fba7d4",
+      "unique_pairs_scored": 9500,
+      "scoring_wall_seconds": 171.67082419899998,
+      "wall_pairs_per_second": 55.33846560314551,
+      "gpu_forward_seconds": 157.7711340980529,
+      "gpu_forward_pairs_per_second": 60.21380307817184,
+      "effective_tokens_mean": 240.65421052631578,
+      "effective_tokens_p50": 256.0,
+      "effective_tokens_p95": 256.0,
+      "effective_tokens_max": 256,
+      "truncation_rate": 0.7854736842105263
+    }
+  }
+}

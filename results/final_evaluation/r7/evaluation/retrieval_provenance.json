@@ -1,0 +1,34 @@
+{
+  "evaluation_manifest_sha256": "91b2c1549efe4d7d11621c742b4b2dd26ad155bcc9d67b2001a8f541fb9f5da8",
+  "dense_caches": {
+    "d4_e5_f7": {
+      "path": "results/dense/catalog_indexes/d4_e5_f7",
+      "metadata_sha256": "e5502c6e78ad502f212b136166ced8c2b655f567dfb06b30176ff44f9ee029b5",
+      "checksums": {
+        "embeddings.npy": "9b70a4bf5d00b9368e836173766e94f05b90d54f521b73196211fb35925da7f9",
+        "product_ids.npy": "501839e4b918b6818e037ba559d8fa8e4916b5374983c82df8870c54f9a2d150"
+      }
+    },
+    "d3_e5_f5": {
+      "path": "results/dense/catalog_indexes/d3_e5_f5",
+      "metadata_sha256": "7e18e8f51a13a49e308bc68ce169acfac63b783e6059c1d1acefe8555132aeb5",
+      "checksums": {
+        "embeddings.npy": "6b71bdcf2c8fc0095f3e8bb5e888414b44e8ef79521833fb62d415f5f7ee8fce",
+        "product_ids.npy": "501839e4b918b6818e037ba559d8fa8e4916b5374983c82df8870c54f9a2d150"
+      }
+    }
+  },
+  "device": "cpu",
+  "torch_threads": [
+    2,
+    1
+  ],
+  "python": "3.11.9",
+  "software": {
+    "torch": "2.2.2",
+    "transformers": "4.44.2",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3"
+  },
+  "runner_sha256": "7c7158c0ae791e93abd265bd7b3616dfdbf685f6f181c5ce6acf2f5c18e41b9e"
+}

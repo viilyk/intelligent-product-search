@@ -1,0 +1,7 @@
+{
+  "scoring_archive_sha256": "2a342ccbc0e91ac377efa91aaaba088e04a9b049a4319b5ca6b423511c838eb0",
+  "evaluation_manifest_sha256": "91b2c1549efe4d7d11621c742b4b2dd26ad155bcc9d67b2001a8f541fb9f5da8",
+  "label_sha256": "c11fe81ad62f17f56f316b0ec9630ebe8fbe1393578cb0ca4f05c17253a180ef",
+  "runner_sha256": "7c7158c0ae791e93abd265bd7b3616dfdbf685f6f181c5ce6acf2f5c18e41b9e",
+  "scoring_archive": "results/final_evaluation/r7/r7-scores.zip"
+}

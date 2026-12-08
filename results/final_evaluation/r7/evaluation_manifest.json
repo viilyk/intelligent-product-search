@@ -1,0 +1,981 @@
+{
+  "stage": "R7",
+  "split": "test",
+  "test_queries": 95,
+  "catalog_size": 42994,
+  "test_query_ids": [
+    18,
+    19,
+    22,
+    32,
+    33,
+    37,
+    41,
+    42,
+    44,
+    49,
+    60,
+    64,
+    66,
+    71,
+    76,
+    77,
+    88,
+    98,
+    100,
+    105,
+    113,
+    115,
+    116,
+    120,
+    123,
+    135,
+    149,
+    152,
+    153,
+    158,
+    163,
+    165,
+    170,
+    171,
+    173,
+    190,
+    191,
+    197,
+    198,
+    200,
+    214,
+    220,
+    223,
+    225,
+    227,
+    228,
+    231,
+    235,
+    237,
+    249,
+    255,
+    270,
+    272,
+    275,
+    277,
+    282,
+    285,
+    286,
+    290,
+    293,
+    303,
+    304,
+    308,
+    325,
+    331,
+    335,
+    338,
+    342,
+    349,
+    351,
+    352,
+    362,
+    368,
+    370,
+    374,
+    375,
+    377,
+    382,
+    384,
+    391,
+    402,
+    405,
+    408,
+    410,
+    414,
+    426,
+    433,
+    435,
+    438,
+    446,
+    448,
+    455,
+    475,
+    479,
+    486
+  ],
+  "dataset_fingerprints": {
+    "product.csv": "d993926254572e6eba96c8fd87cc549a17fb91ad3748308036eee4cf92b10ac6",
+    "query.csv": "63b61660560fecc33ec490804c7e2b81402ee3e7c31a9cbb5e03736639f68e95",
+    "label.csv": "c11fe81ad62f17f56f316b0ec9630ebe8fbe1393578cb0ca4f05c17253a180ef",
+    "query_splits.csv": "246ba31e2c2b0d083e6343ad12ff01d757948dd81df17a1e44384d38a402799e",
+    "split_config.json": "128e770f3d482ab6389086cb8c5bf683aceecd71665dff2c3865688c2c041e76"
+  },
+  "validation_pool_manifest_sha256": "173614d7016c8091f0b48c26e5d4865c32be1a37a89d425f151cefa376b20f89",
+  "retrieval": {
+    "h2_l500_a50_rrf_k60": {
+      "configuration": {
+        "config_id": "h2_l500_a50_rrf_k60",
+        "method": "rrf",
+        "source_depth": 500,
+        "sparse_config_id": "s3_bm25_f6_v_p5b",
+        "dense_config_id": "d4_e5_f7",
+        "pair_id": "H2",
+        "alpha": 0.5,
+        "rrf_k": 60
+      },
+      "sources": [
+        "s3_bm25_f6_v_p5b",
+        "d4_e5_f7"
+      ],
+      "source_configs": {
+        "s3_bm25_f6_v_p5b": {
+          "config_id": "s3_bm25_f6_v_p5b",
+          "experiment_id": "S3",
+          "method": "bm25",
+          "representation": {
+            "id": "F6",
+            "fields": [
+              "product_name",
+              "product_description",
+              "product_features",
+              "product_class",
+              "category hierarchy"
+            ],
+            "include_feature_keys": false
+          },
+          "preprocessing": {
+            "id": "P5b",
+            "compound_splitting": {
+              "hyphen": "split",
+              "slash": "preserve"
+            },
+            "stopword_removal": {
+              "method": "conservative"
+            },
+            "stemming": {
+              "method": "porter"
+            }
+          },
+          "parameters": {
+            "k1": 1.2,
+            "b": 0.75
+          },
+          "evaluation": {
+            "split": "validation",
+            "retrieval_depth": 500,
+            "retrieval_cutoffs": [
+              10,
+              20,
+              50,
+              100,
+              200,
+              500
+            ],
+            "ranking_cutoffs": [
+              5,
+              10,
+              20
+            ],
+            "pool_sizes": [
+              50,
+              100,
+              200,
+              500
+            ]
+          }
+        },
+        "d4_e5_f7": {
+          "config_id": "d4_e5_f7",
+          "experiment_id": "D4",
+          "method": "dense",
+          "representation": {
+            "id": "F7",
+            "fields": [
+              "product_name",
+              "product_description",
+              "product_class",
+              "category hierarchy"
+            ],
+            "serialization": "R1"
+          },
+          "query_representation": {
+            "method": "original"
+          },
+          "encoder": {
+            "checkpoint": "intfloat/e5-small-v2",
+            "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+            "tokenizer": "checkpoint",
+            "pooling": "mean",
+            "max_length": 512,
+            "truncation_side": "right",
+            "query_prefix": "query: ",
+            "document_prefix": "passage: ",
+            "dimensions": 384
+          },
+          "encoding": {
+            "device": "cpu",
+            "batch_size": 16,
+            "normalization": "l2",
+            "dtype": "float32"
+          },
+          "evaluation": {
+            "split": "validation",
+            "retrieval_depth": 500,
+            "retrieval_cutoffs": [
+              10,
+              20,
+              50,
+              100,
+              200,
+              500
+            ],
+            "ranking_cutoffs": [
+              5,
+              10,
+              20
+            ],
+            "pool_sizes": [
+              50,
+              100,
+              200,
+              500
+            ]
+          }
+        }
+      },
+      "output_depth": 500,
+      "validation_source_manifest": {
+        "path": "results/hybrid/validation/run_manifest.json",
+        "sha256": "3c11114a4ca44c1605801172c43b6d1c0f9f67923fcd8f677caf0bf369477b83"
+      }
+    },
+    "r5-aware-d3_l200_a50_rrf_k30": {
+      "configuration": {
+        "config_id": "r5-aware-d3_l200_a50_rrf_k30",
+        "method": "rrf",
+        "source_depth": 200,
+        "sparse_config_id": "s4_f5-c_v_k1.5_b0.25",
+        "dense_config_id": "d3_e5_f5",
+        "pair_id": "R5-aware-d3",
+        "alpha": 0.5,
+        "rrf_k": 30
+      },
+      "sources": [
+        "s4_f5-c_v_k1.5_b0.25",
+        "d3_e5_f5"
+      ],
+      "source_configs": {
+        "s4_f5-c_v_k1.5_b0.25": {
+          "config_id": "s4_f5-c_v_k1.5_b0.25",
+          "experiment_id": "S4",
+          "method": "bm25",
+          "representation": {
+            "id": "F5-C",
+            "fields": [
+              "product_name",
+              "product_description",
+              "product_features",
+              "product_class"
+            ],
+            "include_feature_keys": false
+          },
+          "preprocessing": {
+            "id": "P5b",
+            "compound_splitting": {
+              "hyphen": "split",
+              "slash": "preserve"
+            },
+            "stopword_removal": {
+              "method": "conservative"
+            },
+            "stemming": {
+              "method": "porter"
+            }
+          },
+          "parameters": {
+            "k1": 1.5,
+            "b": 0.25
+          },
+          "evaluation": {
+            "split": "validation",
+            "retrieval_depth": 500,
+            "retrieval_cutoffs": [
+              10,
+              20,
+              50,
+              100,
+              200,
+              500
+            ],
+            "ranking_cutoffs": [
+              5,
+              10,
+              20
+            ],
+            "pool_sizes": [
+              50,
+              100,
+              200,
+              500
+            ]
+          }
+        },
+        "d3_e5_f5": {
+          "config_id": "d3_e5_f5",
+          "experiment_id": "D3",
+          "method": "dense",
+          "representation": {
+            "id": "F5",
+            "fields": [
+              "product_name",
+              "product_description",
+              "product_features"
+            ],
+            "serialization": "R1"
+          },
+          "query_representation": {
+            "method": "original"
+          },
+          "encoder": {
+            "checkpoint": "intfloat/e5-small-v2",
+            "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+            "tokenizer": "checkpoint",
+            "pooling": "mean",
+            "max_length": 512,
+            "truncation_side": "right",
+            "query_prefix": "query: ",
+            "document_prefix": "passage: ",
+            "dimensions": 384
+          },
+          "encoding": {
+            "device": "cpu",
+            "batch_size": 16,
+            "normalization": "l2",
+            "dtype": "float32"
+          },
+          "evaluation": {
+            "split": "validation",
+            "retrieval_depth": 500,
+            "retrieval_cutoffs": [
+              10,
+              20,
+              50,
+              100,
+              200,
+              500
+            ],
+            "ranking_cutoffs": [
+              5,
+              10,
+              20
+            ],
+            "pool_sizes": [
+              50,
+              100,
+              200,
+              500
+            ]
+          }
+        }
+      },
+      "output_depth": 100,
+      "validation_source_manifest": {
+        "path": "results/hybrid/r5_validation/run_manifest.json",
+        "sha256": "e7b5968aee5a2bc9e33587985575494ec59e40285253a5cf0a545a0f91034bba"
+      }
+    },
+    "s4_f5-c_v_k1.5_b0.25": {
+      "configuration": {
+        "config_id": "s4_f5-c_v_k1.5_b0.25",
+        "experiment_id": "S4",
+        "method": "bm25",
+        "representation": {
+          "id": "F5-C",
+          "fields": [
+            "product_name",
+            "product_description",
+            "product_features",
+            "product_class"
+          ],
+          "include_feature_keys": false
+        },
+        "preprocessing": {
+          "id": "P5b",
+          "compound_splitting": {
+            "hyphen": "split",
+            "slash": "preserve"
+          },
+          "stopword_removal": {
+            "method": "conservative"
+          },
+          "stemming": {
+            "method": "porter"
+          }
+        },
+        "parameters": {
+          "k1": 1.5,
+          "b": 0.25
+        },
+        "evaluation": {
+          "split": "validation",
+          "retrieval_depth": 500,
+          "retrieval_cutoffs": [
+            10,
+            20,
+            50,
+            100,
+            200,
+            500
+          ],
+          "ranking_cutoffs": [
+            5,
+            10,
+            20
+          ],
+          "pool_sizes": [
+            50,
+            100,
+            200,
+            500
+          ]
+        }
+      },
+      "sources": [
+        "s4_f5-c_v_k1.5_b0.25"
+      ],
+      "source_configs": {
+        "s4_f5-c_v_k1.5_b0.25": {
+          "config_id": "s4_f5-c_v_k1.5_b0.25",
+          "experiment_id": "S4",
+          "method": "bm25",
+          "representation": {
+            "id": "F5-C",
+            "fields": [
+              "product_name",
+              "product_description",
+              "product_features",
+              "product_class"
+            ],
+            "include_feature_keys": false
+          },
+          "preprocessing": {
+            "id": "P5b",
+            "compound_splitting": {
+              "hyphen": "split",
+              "slash": "preserve"
+            },
+            "stopword_removal": {
+              "method": "conservative"
+            },
+            "stemming": {
+              "method": "porter"
+            }
+          },
+          "parameters": {
+            "k1": 1.5,
+            "b": 0.25
+          },
+          "evaluation": {
+            "split": "validation",
+            "retrieval_depth": 500,
+            "retrieval_cutoffs": [
+              10,
+              20,
+              50,
+              100,
+              200,
+              500
+            ],
+            "ranking_cutoffs": [
+              5,
+              10,
+              20
+            ],
+            "pool_sizes": [
+              50,
+              100,
+              200,
+              500
+            ]
+          }
+        }
+      },
+      "output_depth": 500
+    },
+    "d3_e5_f5": {
+      "configuration": {
+        "config_id": "d3_e5_f5",
+        "experiment_id": "D3",
+        "method": "dense",
+        "representation": {
+          "id": "F5",
+          "fields": [
+            "product_name",
+            "product_description",
+            "product_features"
+          ],
+          "serialization": "R1"
+        },
+        "query_representation": {
+          "method": "original"
+        },
+        "encoder": {
+          "checkpoint": "intfloat/e5-small-v2",
+          "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+          "tokenizer": "checkpoint",
+          "pooling": "mean",
+          "max_length": 512,
+          "truncation_side": "right",
+          "query_prefix": "query: ",
+          "document_prefix": "passage: ",
+          "dimensions": 384
+        },
+        "encoding": {
+          "device": "cpu",
+          "batch_size": 16,
+          "normalization": "l2",
+          "dtype": "float32"
+        },
+        "evaluation": {
+          "split": "validation",
+          "retrieval_depth": 500,
+          "retrieval_cutoffs": [
+            10,
+            20,
+            50,
+            100,
+            200,
+            500
+          ],
+          "ranking_cutoffs": [
+            5,
+            10,
+            20
+          ],
+          "pool_sizes": [
+            50,
+            100,
+            200,
+            500
+          ]
+        }
+      },
+      "sources": [
+        "d3_e5_f5"
+      ],
+      "source_configs": {
+        "d3_e5_f5": {
+          "config_id": "d3_e5_f5",
+          "experiment_id": "D3",
+          "method": "dense",
+          "representation": {
+            "id": "F5",
+            "fields": [
+              "product_name",
+              "product_description",
+              "product_features"
+            ],
+            "serialization": "R1"
+          },
+          "query_representation": {
+            "method": "original"
+          },
+          "encoder": {
+            "checkpoint": "intfloat/e5-small-v2",
+            "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+            "tokenizer": "checkpoint",
+            "pooling": "mean",
+            "max_length": 512,
+            "truncation_side": "right",
+            "query_prefix": "query: ",
+            "document_prefix": "passage: ",
+            "dimensions": 384
+          },
+          "encoding": {
+            "device": "cpu",
+            "batch_size": 16,
+            "normalization": "l2",
+            "dtype": "float32"
+          },
+          "evaluation": {
+            "split": "validation",
+            "retrieval_depth": 500,
+            "retrieval_cutoffs": [
+              10,
+              20,
+              50,
+              100,
+              200,
+              500
+            ],
+            "ranking_cutoffs": [
+              5,
+              10,
+              20
+            ],
+            "pool_sizes": [
+              50,
+              100,
+              200,
+              500
+            ]
+          }
+        }
+      },
+      "output_depth": 500
+    }
+  },
+  "rerankers": {
+    "CE-R4": {
+      "checkpoint": "cross-encoder/ettin-reranker-68m-v1",
+      "revision": "d166fa88ddde3c42bc3ee92f7df476d941c8204a",
+      "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+      "weights_sha256": {
+        "model.safetensors": "d6aa3080446f53cbc7fc2af35621fcd149eeb8f93def521cadd5b57654f2c422",
+        "2_Dense/model.safetensors": "ee9b8a9186fffb05cea0cd73e2ccfc8a4bf641c075d8f304e5c4e4f5fe0716d0",
+        "3_LayerNorm/model.safetensors": "3906f4be69408f4f370c7bfdc2de6ef825d4d1f4da4f01221d831336c0e3a91a",
+        "4_Dense/model.safetensors": "1a391820f020c8fc3efb1da894e1719cfdfb8a6c73d214f34f5b1802bac8b9dd"
+      },
+      "attention": "sdpa",
+      "representation": {
+        "id": "F5/R1",
+        "fields": [
+          "product_name",
+          "product_description",
+          "product_features"
+        ],
+        "include_feature_keys": true
+      },
+      "max_length": 256,
+      "batch_size": 32,
+      "validation_run_path": "results/reranking/r6-size-results/runs.json",
+      "validation_run_sha256": "27cfa04b794101c1ff12b0c5a9074bd4cb2915bd2e45258f3340eadb13f98d53",
+      "software": {
+        "torch": "2.11.0+cu130",
+        "transformers": "5.7.0",
+        "sentence-transformers": "5.4.1",
+        "tokenizers": "0.22.2",
+        "pandas": "2.3.3",
+        "numpy": "2.1.3",
+        "huggingface-hub": "1.33.0",
+        "safetensors": "0.8.0"
+      }
+    },
+    "CE-R7": {
+      "checkpoint": "cross-encoder/ettin-reranker-400m-v1",
+      "revision": "5dca36282a5d85f368d2544002513a29159b4c9e",
+      "tokenizer_sha256": "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+      "weights_sha256": {
+        "model.safetensors": "4b8364853f7ed939d93d3ae8b4ead502db7b86b7a67ed2046907166477d947c2",
+        "2_Dense/model.safetensors": "c8f99555ed4aad347dca99afeb5609ba2f803c0b54592a9f3ef26ad60ac9d4c2",
+        "3_LayerNorm/model.safetensors": "c3bc9839299b6c8b7d473279ef9e1ec1a5d70d63581383b963e51df692676817",
+        "4_Dense/model.safetensors": "83ab91e7f5f697783a49c5864bd552844fa06b5dc6b80e795823c2a5e932b311"
+      },
+      "attention": "sdpa",
+      "representation": {
+        "id": "F5/R1",
+        "fields": [
+          "product_name",
+          "product_description",
+          "product_features"
+        ],
+        "include_feature_keys": true
+      },
+      "max_length": 256,
+      "batch_size": 8,
+      "validation_run_path": "results/reranking/r6-scale-results/runs.json",
+      "validation_run_sha256": "e66e978bed31ad1885994fac878662da70ab2dc29b7f6e69c88230a04360e682",
+      "software": {
+        "torch": "2.11.0+cu130",
+        "transformers": "5.7.0",
+        "sentence-transformers": "5.4.1",
+        "tokenizers": "0.22.2",
+        "pandas": "2.3.3",
+        "numpy": "2.1.3",
+        "huggingface-hub": "1.33.0",
+        "safetensors": "0.8.0"
+      }
+    }
+  },
+  "pipelines": {
+    "s4_f5-c_v_k1.5_b0.25": {
+      "provider": "s4_f5-c_v_k1.5_b0.25",
+      "budget": 500,
+      "method": "retrieval_only",
+      "validation": {
+        "path": "artifacts/r1_r2_readiness/selected_s4/s4_f5-c_v_k1.5_b0.25/aggregate_metrics.csv",
+        "sha256": "35fbf66fd30c2a5417dcef15c4b62f62447b18e373fc69a2e48c2214c417cfa3",
+        "row": {
+          "config_id": "s4_f5-c_v_k1.5_b0.25",
+          "split": "validation",
+          "metric": "ndcg_full",
+          "k": 10,
+          "mean": 0.6736324548265976,
+          "n_eligible": 96,
+          "n_queries": 96
+        }
+      }
+    },
+    "d3_e5_f5": {
+      "provider": "d3_e5_f5",
+      "budget": 500,
+      "method": "retrieval_only",
+      "validation": {
+        "path": "results/dense/d3_e5_f5/aggregate_metrics.csv",
+        "sha256": "2f5dd10c23dc487646c2210bb32a0325640c88e2985afc9de86583b17663e459",
+        "row": {
+          "config_id": "d3_e5_f5",
+          "split": "validation",
+          "metric": "ndcg_full",
+          "k": 10,
+          "mean": 0.7195198418405818,
+          "n_eligible": 96,
+          "n_queries": 96
+        }
+      }
+    },
+    "h2_l500_a50_rrf_k60": {
+      "provider": "h2_l500_a50_rrf_k60",
+      "budget": 500,
+      "method": "retrieval_only",
+      "validation": {
+        "path": "results/hybrid/validation/metrics_summary.csv",
+        "sha256": "8692e5f6236c8451dd4ee65d4893c39eeb8234824d8cc5d529f1de909eee674b",
+        "row": {
+          "config_id": "h2_l500_a50_rrf_k60",
+          "split": "validation",
+          "metric": "ndcg_full",
+          "k": 10,
+          "mean": 0.7331494546546842,
+          "n_eligible": 96,
+          "n_queries": 96
+        }
+      }
+    },
+    "ce_r4_only_50": {
+      "provider": "r5-aware-d3_l200_a50_rrf_k30",
+      "budget": 50,
+      "model": "CE-R4",
+      "method": "ce_only",
+      "validation": {
+        "path": "results/reranking/r6-size-results/comparison.csv",
+        "sha256": "37f5ce325070859e14e5c659267d5cf65cd72bb0e9cfd79d64d0565a0419c5d7",
+        "row": {
+          "model": "CE-R4",
+          "provider": "r5-aware-d3_l200_a50_rrf_k30",
+          "budget": 50,
+          "full_ndcg@5": 0.7650164412280169,
+          "full_ndcg@10": 0.7483017208142692,
+          "full_ndcg@20": 0.727964571834217,
+          "pool_ndcg@10": 0.7944380257839293,
+          "oracle_ndcg@10": 0.9310018108113994,
+          "judged@10": 0.8604166666666666,
+          "baseline_full_ndcg@10": 0.725771794868137,
+          "delta_full_ndcg@10": 0.022529925946132096,
+          "delta_ci95_lower": -0.010292039611663716,
+          "delta_ci95_upper": 0.05215596167934109,
+          "matched_32m_full_ndcg@10": 0.7360153335868994,
+          "reference_model": "CE3",
+          "max_length": 256.0,
+          "delta_vs_matched_32m_full_ndcg@10": 0.012286387227369744
+        }
+      }
+    },
+    "ce_r4_fusion_50": {
+      "model": "CE-R4",
+      "provider": "r5-aware-d3_l200_a50_rrf_k30",
+      "budget": 50,
+      "method": "rrf",
+      "ce_weight": 0.6,
+      "k": 60,
+      "validation": {
+        "path": "results/reranking/r64-fusion/aggregate_results.csv",
+        "sha256": "00357c1efb096182572bf537b8bcec8a498495e47677aa8387302fac8c6ed203",
+        "row": {
+          "config_id": "r5-aware-d3_l200_a50_rrf_k30__50__CE-R4__rrf60__w6",
+          "provider": "r5-aware-d3_l200_a50_rrf_k30",
+          "budget": 50,
+          "method": "rrf",
+          "ce_weight": 0.6,
+          "full_ndcg@5": 0.7694108867633402,
+          "full_ndcg@10": 0.759679524239892,
+          "full_ndcg@20": 0.7332445680641847,
+          "pool_ndcg@5": 0.8131683845090933,
+          "pool_ndcg@10": 0.8036837690208177,
+          "pool_ndcg@20": 0.8080165169638217,
+          "oracle_ndcg@5": 0.9396474427144872,
+          "oracle_ndcg@10": 0.9310018108113994,
+          "oracle_ndcg@20": 0.885585412022207,
+          "judged@5": 0.8875,
+          "judged@10": 0.8729166666666666,
+          "judged@20": 0.8395833333333333,
+          "delta_vs_retrieval": 0.033907729371755124,
+          "model": "CE-R4",
+          "delta_vs_ce": 0.011377803425623112,
+          "k": 60.0,
+          "delta_vs_previous_global_best": 0.011377803425623112
+        }
+      }
+    },
+    "ce_r4_fusion_100": {
+      "model": "CE-R4",
+      "provider": "r5-aware-d3_l200_a50_rrf_k30",
+      "budget": 100,
+      "method": "rrf",
+      "ce_weight": 0.4,
+      "k": 60,
+      "validation": {
+        "path": "results/reranking/r64-fusion/aggregate_results.csv",
+        "sha256": "00357c1efb096182572bf537b8bcec8a498495e47677aa8387302fac8c6ed203",
+        "row": {
+          "config_id": "r5-aware-d3_l200_a50_rrf_k30__100__CE-R4__rrf60__w4",
+          "provider": "r5-aware-d3_l200_a50_rrf_k30",
+          "budget": 100,
+          "method": "rrf",
+          "ce_weight": 0.4,
+          "full_ndcg@5": 0.7683664385056573,
+          "full_ndcg@10": 0.762116394870851,
+          "full_ndcg@20": 0.732180543690287,
+          "pool_ndcg@5": 0.7989746933361999,
+          "pool_ndcg@10": 0.7925774898888064,
+          "pool_ndcg@20": 0.7737810088676425,
+          "oracle_ndcg@5": 0.9545215394567091,
+          "oracle_ndcg@10": 0.9482929258995495,
+          "oracle_ndcg@20": 0.9282873016841592,
+          "judged@5": 0.8895833333333334,
+          "judged@10": 0.8708333333333333,
+          "judged@20": 0.8359375,
+          "delta_vs_retrieval": 0.03634460000271411,
+          "model": "CE-R4",
+          "delta_vs_ce": 0.02435078660571688,
+          "k": 60.0,
+          "delta_vs_previous_global_best": 0.013814674056582099
+        }
+      }
+    },
+    "ce_r7_fusion_50": {
+      "model": "CE-R7",
+      "provider": "h2_l500_a50_rrf_k60",
+      "budget": 50,
+      "method": "linear",
+      "ce_weight": 0.7,
+      "k": null,
+      "validation": {
+        "path": "results/reranking/r6-scale-fusion/aggregate_results.csv",
+        "sha256": "0b73b774ad4b07b7838841aadd702638bada1a7971fab1826e8cb60a4d3d88fc",
+        "row": {
+          "config_id": "h2_l500_a50_rrf_k60__50__CE-R7__linear__w7",
+          "provider": "h2_l500_a50_rrf_k60",
+          "budget": 50,
+          "method": "linear",
+          "ce_weight": 0.7,
+          "full_ndcg@5": 0.7793390093552469,
+          "full_ndcg@10": 0.7654957683564589,
+          "full_ndcg@20": 0.7435950345742309,
+          "pool_ndcg@5": 0.8303532875256956,
+          "pool_ndcg@10": 0.8177213894902275,
+          "pool_ndcg@20": 0.8209400660263722,
+          "oracle_ndcg@5": 0.9349772771333985,
+          "oracle_ndcg@10": 0.9253917598520918,
+          "oracle_ndcg@20": 0.8856362650257515,
+          "judged@5": 0.8916666666666666,
+          "judged@10": 0.871875,
+          "judged@20": 0.8390625,
+          "delta_vs_retrieval": 0.032346313701774765,
+          "model": "CE-R7",
+          "delta_vs_ce": 0.014843657261895848,
+          "delta_vs_previous_global_best": 0.003379373485607906
+        }
+      }
+    },
+    "ce_r7_fusion_100": {
+      "model": "CE-R7",
+      "provider": "h2_l500_a50_rrf_k60",
+      "budget": 100,
+      "method": "rrf",
+      "ce_weight": 0.4,
+      "k": 60,
+      "validation": {
+        "path": "results/reranking/r6-scale-fusion/aggregate_results.csv",
+        "sha256": "0b73b774ad4b07b7838841aadd702638bada1a7971fab1826e8cb60a4d3d88fc",
+        "row": {
+          "config_id": "h2_l500_a50_rrf_k60__100__CE-R7__rrf60__w4",
+          "provider": "h2_l500_a50_rrf_k60",
+          "budget": 100,
+          "method": "rrf",
+          "ce_weight": 0.4,
+          "full_ndcg@5": 0.7765555656103386,
+          "full_ndcg@10": 0.7662134614266991,
+          "full_ndcg@20": 0.7401869371002837,
+          "pool_ndcg@5": 0.8123940476348132,
+          "pool_ndcg@10": 0.8023222714854781,
+          "pool_ndcg@20": 0.7825216075705826,
+          "oracle_ndcg@5": 0.9457001806623198,
+          "oracle_ndcg@10": 0.9418231473820201,
+          "oracle_ndcg@20": 0.9276081984271753,
+          "judged@5": 0.89375,
+          "judged@10": 0.8791666666666667,
+          "judged@20": 0.8395833333333333,
+          "delta_vs_retrieval": 0.03306400677201493,
+          "model": "CE-R7",
+          "delta_vs_ce": 0.013490251192240343,
+          "k": 60.0,
+          "delta_vs_previous_global_best": 0.004097066555848072
+        }
+      }
+    }
+  },
+  "selected_best_quality": "ce_r7_fusion_100",
+  "selection_metric": "ndcg_full@10",
+  "truncation": "only_second/right",
+  "query_representation": "Q0",
+  "candidate_diagnostics_at": [
+    50,
+    100
+  ],
+  "ranking_cutoffs": [
+    5,
+    10,
+    20
+  ],
+  "fusion_tie_break": "ascending product ID",
+  "bootstrap": {
+    "n_resamples": 10000,
+    "confidence_level": 0.95,
+    "seed": 42,
+    "unit": "query_group_id",
+    "metric": "ndcg_full",
+    "k": 10,
+    "comparisons": [
+      [
+        "s4_f5-c_v_k1.5_b0.25",
+        "ce_r7_fusion_100"
+      ],
+      [
+        "d3_e5_f5",
+        "ce_r7_fusion_100"
+      ],
+      [
+        "h2_l500_a50_rrf_k60",
+        "ce_r7_fusion_100"
+      ],
+      [
+        "ce_r4_only_50",
+        "ce_r7_fusion_100"
+      ],
+      [
+        "ce_r4_fusion_50",
+        "ce_r7_fusion_100"
+      ],
+      [
+        "ce_r4_fusion_100",
+        "ce_r7_fusion_100"
+      ],
+      [
+        "ce_r7_fusion_50",
+        "ce_r7_fusion_100"
+      ],
+      [
+        "ce_r4_only_50",
+        "ce_r4_fusion_50"
+      ]
+    ]
+  }
+}

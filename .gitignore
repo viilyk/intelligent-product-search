@@ -58,3 +58,10 @@ results/reranking/*/rankings.csv
 /results/reranking/*/epoch-*/rankings.csv
 /results/reranking/*/best-intermediate/rankings.csv
 /results/reranking/*/epoch-*/checkpoint/
+
+# Local R7 transfer bundles, prepared inputs, and regenerated rankings
+/results/final_evaluation/r7/*.zip
+/results/final_evaluation/r7/prepared/
+/results/final_evaluation/r7/evaluation/rankings/
+/results/final_evaluation/r7/evaluation/evaluation_manifest.json
+/results/reranking/*/shortlist/*/rankings.csv

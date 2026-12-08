@@ -1,0 +1,23 @@
+{
+  "config_id": "s4_f5-c_v_k1.5_b0.25_l500__100__CE-R7__linear__w9",
+  "provider": "s4_f5-c_v_k1.5_b0.25_l500",
+  "budget": 100,
+  "method": "linear",
+  "ce_weight": 0.9,
+  "full_ndcg@5": 0.7712175276460157,
+  "full_ndcg@10": 0.7645040437041392,
+  "full_ndcg@20": 0.7331728424501422,
+  "pool_ndcg@5": 0.8170568387985155,
+  "pool_ndcg@10": 0.8108032173288622,
+  "pool_ndcg@20": 0.7960312241311177,
+  "oracle_ndcg@5": 0.9407185446461884,
+  "oracle_ndcg@10": 0.9384053992948885,
+  "oracle_ndcg@20": 0.9119735603270943,
+  "judged@5": 0.88125,
+  "judged@10": 0.8677083333333334,
+  "judged@20": 0.8296875,
+  "delta_vs_retrieval": 0.09087158887754154,
+  "model": "CE-R7",
+  "delta_vs_ce": 0.006581403864023727,
+  "delta_vs_previous_global_best": 0.002387648833288125
+}
